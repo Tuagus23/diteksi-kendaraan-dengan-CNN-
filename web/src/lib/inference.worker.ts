@@ -19,7 +19,7 @@ type WorkerScope = {
 };
 const scope = self as unknown as WorkerScope;
 const model = {
-  detection: { size: 320, filename: "detector.onnx" },
+  detection: { size: 320, filename: "detector-int8.onnx" },
   classification: { size: 224, filename: CLASSIFICATION_MODEL.filename },
 };
 env.wasm.numThreads = 1;

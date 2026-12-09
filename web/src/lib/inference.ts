@@ -23,7 +23,7 @@ let nextRequest = 0;
 function inferenceWorker() {
   if (worker) return worker;
 
-  const instance = new Worker("/runtime/inference.worker.js?schema=5", {
+  const instance = new Worker("/runtime/inference.worker.js?schema=6", {
     type: "module",
   });
   instance.addEventListener(

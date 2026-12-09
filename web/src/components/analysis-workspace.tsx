@@ -221,7 +221,7 @@ export function AnalysisWorkspace({
             <details className="model-details">
               <summary>{classification ? "Detail model" : "Detail dan pengaturan"}</summary>
               <p className="model-caption">
-                {classification ? "CNN kustom · bobot demo lama" : "SSDLite · bobot COCO"}
+                {classification ? "CNN kustom · bobot demo lama" : "SSDLite · bobot COCO INT8"}
               </p>
               {!classification && (
                 <div className="detection-options">

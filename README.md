@@ -34,7 +34,7 @@ Di Vercel, pilih root `web`, preset Next.js, dan build `npm run build`. Aktifkan
 
 Halaman publik menyediakan canonical, metadata, JSON-LD `WebSite`/`SoftwareApplication`, `/robots.txt`, `/sitemap.xml`, `/llms.txt`, dan versi Markdown `/index.md`. Ringkasan migrasi, motion, dan verifikasi ada di [catatan rework](docs/UI_REWORK.md).
 
-- Detektor adalah ekspor SSDLite320 MobileNetV3 Large dengan bobot COCO V1 TorchVision. [Model TorchVision](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.detection.ssdlite320_mobilenet_v3_large.html) Â· [Ketentuan COCO](https://cocodataset.org/dataset/termsofuse.htm)
+- Detektor browser memakai SSDLite320 MobileNetV3 Large dengan bobot konvolusi COCO V1 yang dikuantisasi ke INT8. Dari root proyek, jalankan `python scripts/compact_detector.py --output web/public/models/detector-int8.onnx` untuk membuatnya dari ekspor FP32. [Model TorchVision](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.detection.ssdlite320_mobilenet_v3_large.html) · [Ketentuan COCO](https://cocodataset.org/dataset/termsofuse.htm)
 - Mode foto satu kendaraan memakai CNN kustom tiga kelas dari checkpoint demo Streamlit lama. Model ONNX dilayani di browser. Ekspor ulang dari root dengan `python export_models.py --checkpoint data/legacy/model_best.pth --classifier-only`. Mode deteksi beberapa kendaraan memakai detektor SSDLite.
 - Foto contoh oleh Nugroho Adie, dikecilkan dan dikonversi ke WebP. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Traffic_in_the_street_of_Casablanca,_Jakarta;_November_2011.jpg) Â· [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
 

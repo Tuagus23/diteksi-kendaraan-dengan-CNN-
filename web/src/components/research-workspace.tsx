@@ -39,7 +39,7 @@ export function ResearchWorkspace() {
   const rows = [
     [
       "Deteksi kendaraan",
-      "SSDLite320 · bobot COCO",
+      "SSDLite320 · bobot COCO INT8",
       "Siap di browser · 4 jenis kendaraan",
       true,
     ],
