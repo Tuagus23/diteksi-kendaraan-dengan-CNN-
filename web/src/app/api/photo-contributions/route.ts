@@ -26,7 +26,10 @@ function errorResponse(detail: string, status: number) {
 }
 
 export async function POST(request: Request) {
-  if (request.headers.get("origin") !== new URL(request.url).origin)
+  const url = new URL(request.url);
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("host");
+  if (origin !== url.origin && (!host || origin !== `${url.protocol}//${host}`))
     return errorResponse("Kirim kontribusi dari halaman Lajur.", 403);
 
   if (
