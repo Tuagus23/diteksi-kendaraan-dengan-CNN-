@@ -1,19 +1,14 @@
 # Lajur — ruang riset kendaraan
 
-Lajur membantu peneliti mendeteksi kendaraan dalam foto dan meninjau bukti bacaan pelat nomor. Sumber proyek: https://github.com/Tuagus23/diteksi-kendaraan-dengan-CNN-.
+Lajur membantu peneliti mendeteksi kendaraan dalam foto dan mengklasifikasikan foto satu kendaraan. Sumber proyek: https://github.com/Tuagus23/diteksi-kendaraan-dengan-CNN-.
 
 ## Analisis foto
 Unggah foto terlebih dahulu, lalu pilih Cari kendaraan untuk menemukan bus, mobil, motor, dan truk dalam foto. Pilih Foto satu kendaraan untuk memperkirakan jenis bus, mobil, atau motor pada foto yang berfokus pada satu kendaraan. Gunakan JPG, PNG, atau WebP maksimal 10 MB dan 32 megapiksel. Model ONNX diunduh pada penggunaan pertama. Foto mode browser diproses di perangkat pengguna.
 
 Batas skor minimum pada Cari kendaraan dapat diatur dari 10% sampai 90% (bawaan 50%). Setelah analisis, perubahan batas langsung memperbarui kotak dan daftar hasil tanpa menjalankan model ulang. Batas rendah dapat menambah prediksi salah atau kotak berulang. Ekspor JSON mencatat batas yang dipakai dan hanya menyertakan hasil yang ditampilkan.
 
-## OCR foto
-Setelah deteksi, tekan Baca pelat dari foto ini untuk melanjutkan dengan foto yang sama. Atau unggah foto, pilih metode Baca nomor pelat, lalu jalankan pembacaan. Pengaturan pembacaan bawaan memakai Tesseract LSTM di browser. Foto tetap di perangkat; model dimuat dari aplikasi dan disimpan pada cache browser. Pilih area pelat dengan seret kotak atau batas numerik bila perlu. Gambar contoh pelat dibuat untuk mencoba alur aplikasi, bukan mengukur akurasi lapangan. Nama model dan pengaturan server tersedia melalui bagian Detail dan Pengaturan pembacaan.
-
-EasyOCR server memerlukan backend Python terpisah. Berkas mode server dikirim setelah analisis dijalankan.
-
 ## Pencocokan sintetis
-Buka Cocokkan nomor dengan data contoh. Periksa atau koreksi nomor pelat (NRKB), centang konfirmasi, lalu tekan Cocokkan data contoh. Tersedia tiga rekaman buatan. Tidak ada koneksi pemerintah, Samsat, data pemilik atau bukti status administrasi dunia nyata.
+Buka Cocokkan nomor dengan data contoh. Masukkan nomor pelat (NRKB), centang konfirmasi, lalu tekan Cocokkan data contoh. Tersedia tiga rekaman buatan. Tidak ada koneksi pemerintah, Samsat, data pemilik atau bukti status administrasi dunia nyata.
 
 ## Navigasi
 - [Foto](/)
@@ -22,4 +17,4 @@ Buka Cocokkan nomor dengan data contoh. Periksa atau koreksi nomor pelat (NRKB),
 - [Protokol lengkap](/RESEARCH.md)
 
 ## Database Neon
-Pencocokan membaca rekaman penelitian sintetis dari Neon melalui API Next.js. Server Python tidak diperlukan untuk pencocokan ini. Status koneksi database tampil terpisah dari server OCR foto. Foto dan riwayat pencarian tidak disimpan otomatis. Tidak ada akses data pemerintah atau identitas pemilik.
+Pencocokan membaca rekaman penelitian sintetis dari Neon melalui API Next.js. Server Python tidak diperlukan untuk pencocokan ini. Status koneksi database tersedia di web. Setelah klasifikasi, pengguna dapat menyumbangkan foto secara sukarela. Foto dan riwayat pencarian tidak disimpan otomatis. Tidak ada akses data pemerintah atau identitas pemilik.

@@ -20,7 +20,7 @@ const mono = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Lajur — Ruang Riset Kendaraan dan TNKB Bali",
+    default: "Lajur — Ruang Riset Kendaraan",
     template: "%s | Lajur",
   },
   description: siteDescription,
@@ -98,7 +98,7 @@ export default function RootLayout({
               </main>
             </PageTransition>
             <footer className="workspace-footer">
-              <span>Lajur · Riset kendaraan dan pelat Bali</span>
+              <span>Lajur · Riset kendaraan</span>
               <span>
                 Pencocokan memakai data buatan, bukan data pemerintah.
               </span>

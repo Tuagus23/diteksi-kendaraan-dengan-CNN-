@@ -1,6 +1,6 @@
 # Lajur
 
-> Aplikasi riset kendaraan dan TNKB Bali. Deteksi, klasifikasi, dan OCR foto Tesseract berjalan di browser. Pencocokan sintetis membaca database Neon melalui API Next.js. EasyOCR server memerlukan server Python terpisah.
+> Aplikasi riset kendaraan. Deteksi dan klasifikasi foto berjalan di browser. Pencocokan manual dan kontribusi foto memakai Neon.
 
 ## Halaman
 - [Analisis foto](https://lajur-deteksi-kendaraan.vercel.app/): deteksi bus, mobil, motor dan truk; klasifikasi bus, mobil dan motor.
@@ -10,4 +10,4 @@
 - [Protokol riset](https://lajur-deteksi-kendaraan.vercel.app/RESEARCH.md): anotasi, pelatihan dan evaluasi.
 
 ## Batas
-Pencocokan administrasi memakai data sintetis, bukan data pemerintah. OCR adalah kandidat bacaan yang harus diperiksa manusia. Model khusus Bali dan atribut merek/model/warna memerlukan checkpoint terlatih. Tidak ada akses Samsat atau identitas pemilik. Hasil klasifikasi arsip bukan akurasi OCR lapangan.
+Pencocokan administrasi memakai data sintetis. Kontribusi foto memerlukan persetujuan dan masuk antrean tinjauan.

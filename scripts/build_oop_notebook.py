@@ -24,7 +24,7 @@ def build(destination):
             cell.metadata["cellView"] = "form"
         cells.append(cell)
 
-    def classes(filename, descriptions):
+    def classes(filename, descriptions, *, skip_helpers=()):
         source = (PACKAGE / filename).read_text(encoding="utf-8")
         tree = ast.parse(source)
         helpers = []
@@ -39,9 +39,12 @@ def build(destination):
             ):
                 continue
             if isinstance(node, ast.ClassDef):
-                definitions.append(node)
+                if node.name in descriptions:
+                    definitions.append(node)
             else:
-                helpers.append(ast.get_source_segment(source, node))
+                helper = ast.get_source_segment(source, node)
+                if not helper.startswith(skip_helpers):
+                    helpers.append(helper)
         if helpers:
             code("\n\n".join(helpers))
         for node in definitions:
@@ -57,8 +60,8 @@ def build(destination):
     Kode ini ditulis ulang dari awal. **Seluruh class ditampilkan langsung di notebook**;
     tidak ada ZIP kode, impor `research`, atau ketergantungan pada proyek lama.
 
-    Tujuan: klasifikasi bus/mobil/motor, deteksi empat jenis kendaraan termasuk truk,
-    OCR pelat, evaluasi foto, serta eksperimen atribut dan detektor pelat.
+    Tujuan: klasifikasi bus, mobil, dan motor, deteksi kendaraan termasuk truk,
+    serta eksperimen atribut dan evaluasi pada data eksternal.
 
     **Mulai:** pilih runtime GPU jika tersedia, isi konfigurasi, lalu jalankan sel dari atas.
     Bawaan notebook melakukan training baru. Angka hasil baru muncul setelah kode dijalankan.
@@ -71,10 +74,8 @@ def build(destination):
     | `VehicleClassifier` | CNN atau MobileNet | `model.predict(photo)` |
     | `ClassifierTrainer` | Training dan checkpoint | `trainer.fit()` |
     | `ClassifierEvaluator` | Metrik dan visualisasi | `evaluator.evaluate(data)` |
-    | `VehicleDetector`, `PlateReader` | Deteksi dan OCR | `predict()`, `read()` |
-    | `VehicleAnalyzer` | Menggabungkan objek foto | `analyzer.image(photo)` |
-    | `OCRBenchmark`, `DetectionBenchmark` | Evaluasi berlabel | `benchmark.evaluate(rows)` |
-    | `AnnotationData`, `AttributeTrainer`, `PlateTrainer` | Riset Bali opsional | `prepare()`, `fit()` |
+    | `VehicleDetector` | Deteksi empat jenis kendaraan | `detector.predict(photo)` |
+    | `AnnotationData`, `AttributeTrainer` | Riset atribut Bali | `prepare()`, `fit()` |
 
     `Dataset` dan `nn.Module` memakai inheritance bawaan PyTorch. Alur aplikasi memakai
     composition: objek yang kecil bekerja sama, dengan satu tugas utama per class.
@@ -96,11 +97,11 @@ def build(destination):
 
     IS_COLAB = "COLAB_RELEASE_TAG" in os.environ or "google.colab" in sys.modules
     if IS_COLAB:
-        packages = ["easyocr==1.7.2", "pandas>=2.2,<4", "matplotlib>=3.9,<4",
+        packages = ["pandas>=2.2,<4", "matplotlib>=3.9,<4",
                     "scikit-learn>=1.6,<2", "scipy>=1.14,<2", "tensorboard>=2.19,<3",
                     "onnx>=1.17,<2", "lime==0.2.0.1", "scikit-image>=0.24,<1"]
         subprocess.run([sys.executable, "-m", "pip", "install", "-q", *packages], check=True)
-    from IPython.display import display, Markdown, Image as DisplayImage
+    from IPython.display import display
     """)
     code(
         """
@@ -121,10 +122,8 @@ def build(destination):
     BUKA_TENSORBOARD = False #@param {type:"boolean"}
     DATASET_BALI = "" #@param {type:"string"}
     LATIH_ATRIBUT = False #@param {type:"boolean"}
-    LATIH_PELAT = False #@param {type:"boolean"}
     BANDINGKAN_SINGLE_TASK = False #@param {type:"boolean"}
     EPOCHS_BALI = 10 #@param {type:"integer"}
-    OCR_EVALUATION_JSONL = "" #@param {type:"string"}
     BALI_EKSTERNAL = "" #@param {type:"string"}
     UNDUH_HASIL = False #@param {type:"boolean"}
 
@@ -355,103 +354,44 @@ def build(destination):
         print("Dataset eksternal belum dipilih.")
     """)
     md("""
-    ## 6. Deteksi, OCR pelat, dan pencocokan sintetis
+    ## 6. Deteksi kendaraan pada foto
 
-    Klasifikasi satu crop memiliki tiga kelas. Detektor COCO memiliki empat kelas proyek,
-    termasuk truk; hasilnya berasal dari model berbeda. OCR menghasilkan kandidat pelat
-    beserta bukti crop. Tanpa detektor pelat khusus, skor pelat tidak tersedia dan
-    pencocokan sintetis ditahan sampai ada konfirmasi manusia.
-
-    Data administrasi berikut sepenuhnya buatan. Status pajak, pengesahan tahunan, dan
-    STNK dihitung terpisah; tidak ada akses pemerintah atau data pemilik kendaraan.
+    Detektor COCO menemukan bus, mobil, motor, dan truk. Model klasifikasi
+    memberi tiga skor kelas ketika dijalankan pada potongan bus, mobil, atau
+    motor. Foto contoh berasal dari data uji. Isi `FOTO_UJI` untuk memilih foto lain.
     """)
-    classes(
-        "verification.py",
-        {
-            "SyntheticVerifier": "Memeriksa format, bukti confidence, dan ketidaksesuaian atribut sebelum mencocokkan ke rekaman buatan. Ambang contoh memerlukan kalibrasi untuk pemakaian lapangan."
-        },
-    )
     classes(
         "vision.py",
         {
-            "VehicleDetector": "Memuat SSDLite COCO sekali dan mengembalikan box, label, serta score empat jenis kendaraan.",
-            "PlateReader": "Memakai detektor pelat jika tersedia, lalu EasyOCR. Mengembalikan NRKB, confidence OCR, box relatif terhadap input, dan bukti gambar.",
-            "VehicleAnalyzer": "Menerima objek detector, reader, classifier, dan verifier melalui constructor. Setiap objek dapat dipakai dan diuji secara terpisah.",
+            "VehicleDetector": "Memuat SSDLite COCO dan mengembalikan kotak, kelas, serta skor deteksi.",
         },
+        skip_helpers=("import base64", "import io", "import time", "import numpy", "def encode_image("),
     )
     code("""
     detector = VehicleDetector(device=device)
-    plate_reader = PlateReader(gpu=device.type == "cuda")
-    analyzer = VehicleAnalyzer(detector, plate_reader, evaluators["mobilenet_v3_small"].model)
     photo = open_rgb(FOTO_UJI) if FOTO_UJI else sample
-    photo_result = analyzer.image(photo)
-    display(detector.draw(photo, [item for item in photo_result["objects"] if item["score"] is not None]))
-    display(pd.json_normalize(photo_result["objects"]).drop(columns=["plate.evidence"], errors="ignore"))
+    detections = detector.predict(photo)
+    classifier = evaluators["mobilenet_v3_small"].model
+    photo_objects = [
+        {**item, "classification": classifier.predict(photo.crop(item["box"]))}
+        if item["label"] in CLASSES else item
+        for item in detections
+    ]
+    display(detector.draw(photo, detections))
+    display(pd.json_normalize(photo_objects))
+    photo_result = {"width": photo.width, "height": photo.height, "objects": photo_objects}
     (RUN_DIR / "photo_result.json").write_text(json.dumps(photo_result, indent=2))
-    for item in photo_result["objects"]:
-        if item.get("plate"):
-            display(DisplayImage(data=base64.b64decode(item["plate"]["evidence"].split(",", 1)[1])))
-    """)
-    code("""
-    from PIL import Image, ImageFont
-    synthetic_photo = Image.new("RGB", (640, 200), "white")
-    font_path = next((path for path in [Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
-                      Path("C:/Windows/Fonts/arialbd.ttf")] if path.is_file()), None)
-    font = ImageFont.truetype(str(font_path), 70) if font_path else ImageFont.load_default(size=64)
-    ImageDraw.Draw(synthetic_photo).text((25, 45), "DK 1234 ABC", font=font, fill="black")
-    synthetic_photo.save(RUN_DIR / "synthetic_plate.png")
-    display(Markdown("**Contoh sintetis untuk memeriksa alur; bukan benchmark lapangan.**"))
-    display(synthetic_photo)
-    synthetic_plate = plate_reader.read(synthetic_photo)
-    print({key: value for key, value in (synthetic_plate or {}).items() if key != "evidence"})
-    verifier = analyzer.verifier
-    display(pd.DataFrame.from_dict(verifier.records, orient="index"))
-    print("Belum dikonfirmasi:", verifier.verify("DK1234ABC", ocr_score=0.99, vehicle_score=0.99))
-    print("Dikonfirmasi manusia:", verifier.verify("DK1234ABC", confirmed=True))
-    print("Atribut berbeda:", verifier.verify("DK1234ABC", confirmed=True, observed={"vehicle_type": "truck"}))
     """)
     md("""
-    ## 7. Benchmark OCR dan detektor
+    ## 7. Riset atribut kendaraan Bali
 
-    CER menghitung jumlah edit karakter dibagi jumlah karakter referensi, sehingga
-    nilainya dapat melebihi 1 jika terdapat banyak sisipan. Exact match menghitung
-    kecocokan NRKB utuh. `quality_flags` membagi hasil per kondisi.
-
-    Untuk end-to-end, berikan boolean ground truth `vehicle_detected`, `type_correct`,
-    `plate_localized`, dan `record_correct`. Baris tanpa anotasi lengkap tidak dianggap gagal.
-    """)
-    classes(
-        "benchmarks.py",
-        {
-            "OCRBenchmark": "Mengolah pasangan ground truth/prediksi; tidak mengarang label benar-salah dari skor model.",
-            "DetectionBenchmark": "Mengukur AP satu kelas pelat pada IoU 0,50–0,95 dengan interpolasi 101 titik. Ini bukan replikasi penuh evaluasi COCO.",
-        },
-    )
-    code("""
-    synthetic_rows = [{"plate_text": "DK1234ABC", "prediction": synthetic_plate["nrkb"] if synthetic_plate else ""}]
-    print("Satu contoh SINTETIS:", OCRBenchmark().evaluate(synthetic_rows))
-    if OCR_EVALUATION_JSONL:
-        pairs = [json.loads(line) for line in Path(OCR_EVALUATION_JSONL).read_text().splitlines() if line.strip()]
-        if any("prediction" not in row for row in pairs):
-            ocr_root = Path(DATASET_BALI) if DATASET_BALI else Path(OCR_EVALUATION_JSONL).resolve().parent
-            pairs = OCRBenchmark().run(ocr_root, pairs, analyzer)
-            (RUN_DIR / "ocr_predictions.json").write_text(json.dumps(pairs, indent=2))
-        ocr_report = OCRBenchmark().evaluate(pairs)
-        print(json.dumps(ocr_report, indent=2))
-        (RUN_DIR / "ocr_benchmark.json").write_text(json.dumps(ocr_report, indent=2))
-    else:
-        print("Isi OCR_EVALUATION_JSONL: pasangan plate_text,prediction atau anotasi path,plate_text untuk menjalankan OCR.")
-    """)
-    md("""
-    ## 8. Riset Bali opsional: atribut dan detektor pelat
-
-    Dataset tiga kelas tidak memiliki label merek/model/warna atau bbox pelat. Bagian
+    Dataset tiga kelas tidak memiliki label merek, model, atau warna kendaraan. Bagian
     ini hanya berjalan jika kamu menyediakan dataset beranotasi dan mengaktifkan training.
     Satu baris `annotations.jsonl` mewakili satu kendaraan. Beberapa kendaraan dalam
     satu gambar memakai baris terpisah dengan group sumber yang sama.
 
     ```json
-    {"path":"images/frame_001.jpg","group":"kamera01_sesi01","vehicle_type":"car","vehicle_bbox":[20,30,600,450],"make":"Toyota","model":"Avanza","color":"white","plate_bbox":[180,320,360,380],"plate_text":"DK1234ABC","quality_flags":["day"]}
+    {"path":"images/frame_001.jpg","group":"kamera01_sesi01","vehicle_type":"car","vehicle_bbox":[20,30,600,450],"make":"Toyota","model":"Avanza","color":"white","quality_flags":["day"]}
     ```
 
     Kotak memakai piksel gambar asli dengan orientasi EXIF yang sudah dinormalisasi.
@@ -465,9 +405,8 @@ def build(destination):
             "AttributeDataset": "Membaca crop kendaraan dan label atribut. Label yang tidak tersedia diberi -1 untuk dikeluarkan dari loss.",
             "AttributeClassifier": "Shared backbone MobileNet dengan satu head per atribut. Satu head berarti single-task; beberapa head berarti multi-task.",
             "AttributeTrainer": "Melatih atribut yang memang memiliki label; validation setiap head harus berisi kelas yang dikenal dari train.",
-            "PlateDataset": "Mengumpulkan semua bbox pelat dalam satu gambar agar tidak menciptakan negative label dari kendaraan lain di gambar yang sama.",
-            "PlateTrainer": "Membuat SSDLite dua kelas, memindahkan backbone/regresi COCO, dan memilih checkpoint dari AP validation. Recognizer OCR tetap memakai EasyOCR publik.",
         },
+        skip_helpers=("from torchvision.models.detection", "from torchvision.transforms.functional", "def detection_batch("),
     )
     code("""
     bali_data = None
@@ -475,8 +414,8 @@ def build(destination):
         bali_root = Path(DATASET_BALI).expanduser().resolve()
         bali_data = AnnotationData(bali_root, bali_root / "annotations.jsonl").prepare(RUN_DIR / "bali_manifest.jsonl", SEED)
         display(pd.DataFrame(bali_data.rows).groupby("split").size().rename("kendaraan"))
-    elif LATIH_ATRIBUT or LATIH_PELAT:
-        raise ValueError("Isi DATASET_BALI sebelum mengaktifkan training atribut/pelat.")
+    elif LATIH_ATRIBUT:
+        raise ValueError("Isi DATASET_BALI sebelum mengaktifkan pelatihan atribut.")
     else:
         print("Dataset Bali beranotasi belum dipilih; fitur lanjutan tersedia tanpa mengarang hasil.")
     bali_config = ExperimentConfig(output=RUN_DIR / "bali_models", epochs=EPOCHS_BALI,
@@ -493,18 +432,15 @@ def build(destination):
             (checkpoint.parent / "test_report.json").write_text(json.dumps(report, indent=2))
             attribute_trainers["_".join(heads)] = attribute_trainer
             print(heads, json.dumps(report, indent=2))
-        analyzer.attribute_model = attribute_trainers["make_model_color"].model
-    if bali_data and LATIH_PELAT:
-        plate_trainer = PlateTrainer(bali_data, bali_config)
-        checkpoint = plate_trainer.fit()
-        report = plate_trainer.evaluate(bali_data.split("test"))
-        (checkpoint.parent / "test_report.json").write_text(json.dumps(report, indent=2))
-        print("Evaluasi pelat:", report)
-        plate_reader.plate_detector = plate_trainer.model
-    if (LATIH_ATRIBUT or LATIH_PELAT) and FOTO_UJI:
-        updated_photo = analyzer.image(photo)
-        display(pd.json_normalize(updated_photo["objects"]).drop(columns=["plate.evidence"], errors="ignore"))
-        (RUN_DIR / "photo_after_finetuning.json").write_text(json.dumps(updated_photo, indent=2))
+        if FOTO_UJI:
+            attribute_model = attribute_trainers["make_model_color"].model
+            updated_objects = [
+                {**item, "attributes": attribute_model.predict(photo.crop(item["box"]))}
+                for item in photo_objects
+            ]
+            display(pd.json_normalize(updated_objects))
+            updated_photo = {**photo_result, "objects": updated_objects}
+            (RUN_DIR / "photo_after_finetuning.json").write_text(json.dumps(updated_photo, indent=2))
     """)
     code("""
     if BALI_EKSTERNAL and bali_data:
@@ -515,13 +451,9 @@ def build(destination):
             report = attribute_trainer.evaluate(external_bali.rows, external_bali.root)
             (attribute_trainer.output / "external_report.json").write_text(json.dumps(report, indent=2))
             print(name, json.dumps(report, indent=2))
-        if LATIH_PELAT:
-            report = plate_trainer.evaluate(external_bali.rows, external_bali.root)
-            (plate_trainer.output / "external_report.json").write_text(json.dumps(report, indent=2))
-            print("Pelat eksternal:", report)
     """)
     md("""
-    ## 9. Pemeriksaan alur dan ekspor hasil
+    ## 8. Pemeriksaan alur dan ekspor hasil
 
     Pemeriksaan kecil berikut memeriksa kontrak program, bukan akurasi riset. Semua
     model, manifest, grafik, CSV, JSON, dan event TensorBoard berada dalam
@@ -529,15 +461,10 @@ def build(destination):
     """)
     code("""
     assert all(sum(item[split] for item in data.summary()) > 0 for split in SPLITS)
-    assert verifier.verify("DK1234ABC")["decision"] == "REVIEW"
-    assert verifier.verify("DK1234ABC", confirmed=True)["official"] is False
-    assert OCRBenchmark().evaluate([{"plate_text": "DK1234ABC", "prediction": "DK1234ABC"}])["overall"]["cer"] == 0
-    assert DetectionBenchmark().evaluate([{"target_boxes": [[0,0,10,10]], "predicted_boxes": [[0,0,10,10]], "scores": [1.0]}])["ap50_95"] == 1
     summary = {"implementation": "lajur_oop_from_scratch_v1", "runtime": runtime,
         "run_id": RUN_ID, "fresh_training": LATIH_ULANG, "seed": SEED,
         "manifest_sha256": data.fingerprint, "dataset_counts": data.summary(),
-        "classification": comparison_rows, "bali_annotations": bali_data is not None,
-        "synthetic_examples_are_field_benchmark": False, "official_administration": False}
+        "classification": comparison_rows, "bali_annotations": bali_data is not None}
     (RUN_DIR / "execution_summary.json").write_text(json.dumps(summary, indent=2))
     import shutil
     result_zip = Path(shutil.make_archive(str(RUN_DIR), "zip", root_dir=RUN_DIR))
@@ -551,13 +478,11 @@ def build(destination):
 
     - [MobileNetV3 Small — TorchVision](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.mobilenet_v3_small.html)
     - [SSDLite320 — TorchVision](https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.detection.ssdlite320_mobilenet_v3_large.html)
-    - [Parameter dan keluaran EasyOCR](https://www.jaided.ai/easyocr/documentation/)
     - [Metrik klasifikasi — scikit-learn](https://scikit-learn.org/stable/modules/model_evaluation.html)
     - [LIME](https://github.com/marcotcr/lime) · [TensorBoard](https://pytorch.org/docs/stable/tensorboard.html) · [Netron](https://netron.app/)
 
     Dataset Drive berasal dari arsip proyek; sumber publik awal belum diverifikasi.
-    Training klasifikasi, deteksi, OCR, dan pencocokan administrasi adalah
-    tugas berbeda. Angka satu tugas tidak boleh dipakai sebagai akurasi tugas lain.
+    Klasifikasi dan deteksi mengukur kemampuan yang berbeda. Laporkan hasil masing-masing.
     Dataset Bali serta data eksternal berlabel tetap diperlukan untuk hasil lapangan.
     """)
     notebook = nbformat.v4.new_notebook(

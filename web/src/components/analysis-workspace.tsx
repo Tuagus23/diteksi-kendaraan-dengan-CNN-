@@ -11,15 +11,12 @@ import {
   Download,
   FileImage,
   ImageIcon,
-  Info,
   RefreshCw,
   ScanLine,
   ShieldCheck,
   Square,
   Upload,
   CheckCircle2,
-  Fingerprint,
-  ChevronDown,
 } from "lucide-react";
 import { Button } from "@animate-ui/react/primitives/buttons/button";
 import {
@@ -38,16 +35,13 @@ import {
 import { useShouldReduceMotion } from "@animate-ui/react/utils/motion";
 import { useInView } from "motion/react";
 import { useAnalysis } from "@/hooks/use-analysis";
-import { useResearch } from "./providers";
 import { IdentityPanel } from "./identity-panel";
-import { PlateRegion } from "./plate-region";
 import { PhotoContribution } from "./photo-contribution";
 import {
   VEHICLE_LABELS,
   isClassificationClass,
   percentage,
   type Engine,
-  type Vehicle,
 } from "@/lib/types";
 const methods: Array<{
   value: Engine;
@@ -59,12 +53,6 @@ const methods: Array<{
     name: "Cari kendaraan",
     detail:
       "Temukan bus, mobil, motor, dan truk dalam satu foto. Pilih hasil untuk melihat letaknya.",
-  },
-  {
-    value: "research",
-    name: "Baca nomor pelat",
-    detail:
-      "Baca huruf dan angka pada pelat. Gunakan foto yang jelas, lalu periksa kembali nomor yang terbaca.",
   },
   {
     value: "classification",
@@ -103,7 +91,6 @@ export function AnalysisWorkspace({
   photoContributionsEnabled: boolean;
 }) {
   const a = useAnalysis();
-  const { state, refresh } = useResearch();
   const input = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const classification = a.engine === "classification";
@@ -111,11 +98,6 @@ export function AnalysisWorkspace({
   const prediction = classification ? result?.objects[0] : undefined;
   const width = a.photoResult?.width ?? a.source?.width ?? 1200;
   const height = a.photoResult?.height ?? a.source?.height ?? 900;
-  const hasServerMethod = a.engine === "research" && a.ocrMode === "server";
-  const browserOcr = a.engine === "research" && a.ocrMode === "browser";
-  const ocrEnabled = a.engine === "research";
-  const scoreFor = (object: Vehicle) =>
-    ocrEnabled && object.plate ? object.plate.confidence : object.score;
   return (
     <>
       <section
@@ -217,11 +199,7 @@ export function AnalysisWorkspace({
                   value={method.value}
                   className="method-content"
                 >
-                  <p>
-                    {method.value === "research" && a.ocrMode === "server"
-                      ? "Foto dikirim ke server riset untuk dibaca. Periksa kembali nomor yang terbaca pada foto."
-                      : method.detail}
-                  </p>
+                  <p>{method.detail}</p>
                 </TabsContent>
               ))}
             </TabsContents>
@@ -256,11 +234,9 @@ export function AnalysisWorkspace({
         )}
         <div className="analysis-action">
           <p>
-            {hasServerMethod
-              ? "Berkas dikirim ke server saat dijalankan."
-              : classification && photoContributionsEnabled
-                ? "Analisis berjalan di perangkatmu. Foto dikirim hanya jika kamu memilih untuk menyumbangkannya."
-                : "Diproses di perangkatmu. Foto tidak diunggah ke server."}
+            {classification && photoContributionsEnabled
+              ? "Analisis berjalan di perangkatmu. Foto dikirim hanya jika kamu memilih untuk menyumbangkannya."
+              : "Diproses di perangkatmu. Foto tidak diunggah ke server."}
           </p>
           <Button
             className="button primary run-button"
@@ -270,72 +246,12 @@ export function AnalysisWorkspace({
             <ScanLine aria-hidden="true" />
             {a.busy
               ? "Menganalisis…"
-              : a.engine === "research"
-                ? "Baca nomor pelat"
-                : a.engine === "detection"
-                  ? "Cari kendaraan"
-                  : "Kenali kendaraan"}
+              : classification
+                ? "Kenali kendaraan"
+                : "Cari kendaraan"}
           </Button>
         </div>
-        {a.engine === "research" && (
-          <details className="processing-options">
-            <summary>
-              Pengaturan pembacaan{" "}
-              <span>
-                {a.ocrMode === "browser"
-                  ? "Di perangkat ini"
-                  : "Di server riset"}
-              </span>
-            </summary>
-            <div className="ocr-options">
-              <label htmlFor="ocr-engine">
-                Tempat membaca pelat
-                <select
-                  id="ocr-engine"
-                  value={a.ocrMode}
-                  disabled={a.busy}
-                  onChange={(event) =>
-                    a.changeOcrMode(event.target.value as "browser" | "server")
-                  }
-                >
-                  <option value="browser">Di perangkat ini (disarankan)</option>
-                  <option value="server" disabled={state !== "online"}>
-                    Server riset · EasyOCR
-                    {state !== "online" ? " (belum terhubung)" : ""}
-                  </option>
-                </select>
-              </label>
-              <p>
-                Foto buram, miring, atau pelat yang terlalu kecil dapat gagal
-                dibaca. Pilihan server akan mengirim foto saat analisis dimulai.
-              </p>
-            </div>
-          </details>
-        )}
-        {browserOcr && a.source && (
-          <PlateRegion
-            key={a.source.url}
-            url={a.source.url}
-            width={a.source.width}
-            height={a.source.height}
-            region={a.ocrRegion}
-            disabled={a.busy || a.preparing}
-            onChange={a.changeOcrRegion}
-          />
-        )}
       </section>
-      {hasServerMethod && state === "offline" && (
-        <div className="connection-notice" role="status">
-          <Info aria-hidden="true" />
-          <p>
-            Metode ini memerlukan server riset.{" "}
-            {"Deteksi dan klasifikasi foto tetap tersedia di browser."}
-          </p>
-          <Button className="text-button" onClick={() => void refresh()}>
-            Periksa koneksi
-          </Button>
-        </div>
-      )}
       <div className="inspection-grid">
         <figure className="media-viewer">
           <div className="viewer-header">
@@ -369,9 +285,7 @@ export function AnalysisWorkspace({
                     height={a.source.height}
                     alt={
                       a.source.example
-                        ? a.source.exampleKind === "plate"
-                          ? "Contoh gambar pelat sintetis untuk mencoba OCR"
-                          : "Lalu lintas di Jalan Casablanca, Jakarta, untuk contoh deteksi kendaraan"
+                        ? "Lalu lintas di Jalan Casablanca, Jakarta, untuk contoh deteksi kendaraan"
                         : "Foto kendaraan yang dipilih untuk analisis"
                     }
                   />
@@ -397,9 +311,7 @@ export function AnalysisWorkspace({
                               }
                             >
                               {index + 1}{" "}
-                              {object.label === "unknown" && object.plate
-                                ? "Pelat"
-                                : VEHICLE_LABELS[object.label]}
+                              {VEHICLE_LABELS[object.label]}
                             </span>
                           </div>
                         ),
@@ -432,15 +344,9 @@ export function AnalysisWorkspace({
             <p>
               {a.source
                 ? "Pilih baris hasil untuk menyorot kendaraan dan melihat buktinya."
-                : "Gunakan foto yang terang agar kendaraan dan nomor pelat terlihat jelas."}
+                : "Gunakan foto yang terang agar kendaraan terlihat jelas."}
             </p>
-            {a.source?.exampleKind === "plate" && (
-              <span>
-                Foto dan nomor pelat buatan untuk mencoba aplikasi. Contoh ini
-                tidak mengukur ketepatan pada foto kendaraan asli.
-              </span>
-            )}
-            {a.source?.exampleKind === "traffic" && (
+            {a.source?.example && (
               <span>
                 <a
                   href="https://commons.wikimedia.org/wiki/File:Traffic_in_the_street_of_Casablanca,_Jakarta;_November_2011.jpg"
@@ -468,9 +374,7 @@ export function AnalysisWorkspace({
               <h2 id="findings-title">
                 {classification
                   ? "Perkiraan jenis kendaraan"
-                  : browserOcr
-                    ? "Nomor pelat yang terbaca"
-                    : "Hasil pemeriksaan"}
+                  : "Hasil pemeriksaan"}
               </h2>
               {result && (
                 <span className="result-count">
@@ -517,21 +421,15 @@ export function AnalysisWorkspace({
                 {a.phase === "error"
                   ? "Analisis belum berhasil"
                   : result
-                    ? browserOcr
-                      ? "Pelat belum terbaca"
-                      : "Belum ada kendaraan terdeteksi"
+                    ? "Belum ada kendaraan terdeteksi"
                     : "Hasil akan muncul di sini"}
               </strong>
               <p>
                 {a.phase === "error"
                   ? "Periksa pesan di atas, lalu jalankan kembali atau pilih berkas lain."
                   : result
-                    ? browserOcr
-                      ? "Pilih area yang mengelilingi nomor pelat, lalu jalankan analisis kembali. Gunakan foto tajam dengan huruf yang cukup besar."
-                      : "Coba turunkan batas skor atau gunakan foto yang lebih dekat dan terang."
-                    : browserOcr
-                      ? "Pilih foto, lalu tekan Baca nomor pelat. Kamu juga bisa mencoba foto contoh."
-                      : "Pilih foto, lalu jalankan pemeriksaan. Pilih kendaraan pada hasil untuk melihat tandanya di foto."}
+                    ? "Coba turunkan batas skor atau gunakan foto yang lebih dekat dan terang."
+                    : "Pilih foto, lalu jalankan pemeriksaan. Pilih kendaraan pada hasil untuk melihat tandanya di foto."}
               </p>
               {a.phase === "error" && (
                 <Button
@@ -566,9 +464,7 @@ export function AnalysisWorkspace({
                     {classification ? (
                       <div className="finding-row classification-row">
                         <span className="finding-name">
-                          {object.label === "unknown" && object.plate
-                            ? "Nomor pelat"
-                            : VEHICLE_LABELS[object.label]}
+                          {VEHICLE_LABELS[object.label]}
                           {index === 0 && <small>Prediksi utama</small>}
                         </span>
                         <span className="finding-score">
@@ -585,24 +481,17 @@ export function AnalysisWorkspace({
                           {String(index + 1).padStart(2, "0")}
                         </span>
                         <span className="finding-name">
-                          {object.label === "unknown" && object.plate
-                            ? "Nomor pelat"
-                            : VEHICLE_LABELS[object.label]}
-                          <small>
-                            {object.plate?.nrkb ??
-                              (ocrEnabled
-                                ? "Nomor pelat belum terbaca"
-                                : "Pilih untuk memeriksa")}
-                          </small>
+                          {VEHICLE_LABELS[object.label]}
+                          <small>Pilih untuk menyorot di foto</small>
                         </span>
                         <span className="finding-score">
-                          {scoreFor(object) == null
+                          {object.score == null
                             ? "—"
-                            : percentage(scoreFor(object))}
+                            : percentage(object.score)}
                           <span className="score-track" aria-hidden="true">
                             <span
                               style={{
-                                width: `${Math.max(0, Math.min(1, scoreFor(object) ?? 0)) * 100}%`,
+                                width: `${Math.max(0, Math.min(1, object.score ?? 0)) * 100}%`,
                               }}
                             />
                           </span>
@@ -613,35 +502,6 @@ export function AnalysisWorkspace({
                 </HighlightItem>
               ))}
             </Highlight>
-          )}
-          {result && a.engine !== "research" && (
-            <div className="next-action">
-              <span>Langkah berikutnya</span>
-              <Button
-                className="button secondary"
-                onClick={() => {
-                  a.changeEngine("research");
-                  document.getElementById("method-research")?.focus();
-                  document.getElementById("analysis-controls")?.scrollIntoView({
-                    block: "start",
-                    behavior: "instant",
-                  });
-                }}
-              >
-                <ScanLine aria-hidden="true" /> Baca pelat dari foto ini
-              </Button>
-              <p>
-                Foto tetap dipakai. Pilih area pelat bila perlu, lalu jalankan
-                pembacaan.
-              </p>
-            </div>
-          )}
-          {a.selectedVehicle && !classification && ocrEnabled && (
-            <a className="inspect-link" href="#identitas">
-              <Fingerprint aria-hidden="true" />
-              Periksa nomor dan detail
-              <ChevronDown aria-hidden="true" />
-            </a>
           )}
           {a.objects.length > 0 && (
             <p className="field-help result-score-help">
@@ -671,38 +531,21 @@ export function AnalysisWorkspace({
           <details className="model-details">
             <summary>Detail model</summary>
             <p className="model-caption">
-              {hasServerMethod
-                ? "SSDLite + EasyOCR"
-                : classification
-                  ? "CNN kustom · bobot demo lama"
-                  : browserOcr
-                    ? "Tesseract LSTM · OCR browser"
-                    : "SSDLite · COCO"}
+              {classification ? "CNN kustom · bobot demo lama" : "SSDLite · COCO"}
             </p>
           </details>
           <div className="inspector-note">
-            {hasServerMethod ? (
-              <Info aria-hidden="true" />
-            ) : (
-              <ShieldCheck aria-hidden="true" />
-            )}
-            <p>
-              {hasServerMethod
-                ? "Berkas dikirim ke server riset saat analisis dijalankan. Bacaan OCR tetap perlu diperiksa."
-                : "Foto diproses di perangkatmu. Penggunaan pertama perlu mengunduh model."}
-            </p>
+            <ShieldCheck aria-hidden="true" />
+            <p>Model dimuat saat pertama kali digunakan. Analisis berlangsung di perangkatmu.</p>
           </div>
         </section>
       </div>
-      <IdentityPanel
-        vehicle={classification ? undefined : a.selectedVehicle}
-        engine={a.engine}
-      />
+      <IdentityPanel vehicle={classification ? undefined : a.selectedVehicle} />
       <div className="workflow-reminder">
         <CheckCircle2 aria-hidden="true" />
         <p>
           <strong>Periksa kembali hasilnya pada foto.</strong> Model dapat salah
-          membaca. Pencocokan memakai data contoh buatan untuk penelitian.
+          mengenali jenis kendaraan. Pencocokan memakai data contoh buatan untuk penelitian.
         </p>
       </div>
     </>

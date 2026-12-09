@@ -6,7 +6,7 @@ Lajur memakai Neon Postgres untuk pencocokan rekaman sintetis dan kontribusi fot
 
 - `POST /api/verify` membaca `lajur.vehicle_records` langsung dari Neon. Pencocokan tidak lagi bergantung pada backend Python.
 - `GET /api/database/health` memeriksa tabel yang benar-benar dipakai aplikasi, lalu mengembalikan status, provider, sumber sintetis, dan jumlah rekaman. Tidak mengembalikan kredensial atau daftar kendaraan.
-- UI menampilkan status Neon terpisah dari koneksi server OCR/video. Tabel modul di halaman eksperimen memakai status database aktual.
+- UI dan tabel modul di halaman eksperimen menampilkan status database aktual.
 - `POST /api/photo-contributions` menerima kontribusi dari mode **Foto satu kendaraan** setelah pengguna memilih kelas kendaraan dan mencentang persetujuan. Aplikasi menyimpan salinan JPG dengan sisi terpanjang hingga 1.600 piksel di Vercel Blob privat.
 
 ## Skema dan migrasi
@@ -37,4 +37,4 @@ Pencocokan memerlukan NRKB lengkap dan konfirmasi boolean dari pengguna. Nomor y
 
 Tanggal menggunakan hari di Bali (Asia/Makassar). PKB tahunan, pengesahan tahunan, dan STNK dihitung secara terpisah. Semua hasil tetap bertanda `NEON_SYNTHETIC_DATABASE` dan `official: false`.
 
-`npm run test:database` memeriksa bentuk input, konfirmasi, format pelat, sumber hasil, mismatch atribut, batas tanggal Bali, pemisahan status administrasi, dan kegagalan database. Tes OCR tetap tersedia melalui `npm run test:ocr`.
+`npm run test:database` memeriksa bentuk input, konfirmasi, format pelat, sumber hasil, mismatch atribut, batas tanggal Bali, pemisahan status administrasi, dan kegagalan database.

@@ -12,7 +12,7 @@ import { PageHeading } from "@/components/page-heading";
 export const metadata: Metadata = {
   title: "Panduan Penggunaan Lajur",
   description:
-    "Panduan analisis foto, OCR pelat, pelatihan dan batas penggunaan Lajur.",
+    "Panduan deteksi dan klasifikasi foto kendaraan serta persiapan eksperimen Lajur.",
   alternates: {
     canonical: "/panduan",
     types: { "text/markdown": "/RESEARCH.md" },
@@ -23,7 +23,7 @@ export default function GuidePage() {
     <>
       <PageHeading
         title="Panduan penggunaan"
-        description="Mulai dari foto, baca hasilnya, lalu periksa kembali nomor pelat. Pengaturan riset tersedia di bagian akhir."
+        description="Mulai dari foto, pilih pemeriksaan, lalu lihat hasil dan langkah untuk eksperimen."
         extra={
           <a className="button secondary" href="/RESEARCH.md" download>
             <Download aria-hidden="true" />
@@ -43,19 +43,14 @@ export default function GuidePage() {
               10 MB dan 32 megapiksel, atau coba foto contoh.
             </li>
             <li>
-              <strong>Pilih pemeriksaan.</strong> Baca nomor pelat atau cari
-              kendaraan dalam foto.
+              <strong>Pilih pemeriksaan.</strong> Cari beberapa kendaraan atau
+              kenali jenis satu kendaraan.
             </li>
             <li>
               <strong>Jalankan pemeriksaan.</strong> Tekan tombol biru, lalu
               lihat hasil di samping atau di bawah foto.
             </li>
           </ol>
-          <p>
-            Setelah kendaraan ditemukan, tekan{" "}
-            <strong>Baca pelat dari foto ini</strong>. Foto tetap dipakai; pilih
-            area pelat bila perlu, lalu jalankan pembacaan.
-          </p>
           <dl className="guide-definitions">
             <div>
               <dt>Cari kendaraan</dt>
@@ -66,15 +61,6 @@ export default function GuidePage() {
                 Setelah analisis, mengganti batas langsung memperbarui kotak dan
                 daftar hasil. Batas rendah dapat menampilkan prediksi salah atau
                 kotak berulang.
-              </dd>
-            </div>
-            <div>
-              <dt>Baca nomor pelat</dt>
-              <dd>
-                Membaca huruf dan angka pada pelat. Jika belum terbaca, tekan{" "}
-                <strong>Pilih area pelat</strong> dan tandai nomor utama. Foto
-                diproses di perangkatmu pada pengaturan bawaan. Periksa kembali
-                bacaan pada foto karena hasil otomatis dapat salah.
               </dd>
             </div>
             <div>
@@ -92,13 +78,11 @@ export default function GuidePage() {
         <section>
           <h2>
             <ScanLine aria-hidden="true" />
-            Periksa bacaan sebelum mencocokkan
+            Cocokkan data contoh secara manual
           </h2>
           <p>
-            Pilih hasil pemeriksaan, bandingkan nomor pelat dengan foto, lalu
-            perbaiki huruf atau angka yang salah. Centang konfirmasi, kemudian
-            tekan <strong>Cocokkan data contoh</strong>. Persentase keyakinan
-            model bukan jaminan hasil yang benar.
+            Ketik nomor pelat atau pilih salah satu contoh, centang konfirmasi,
+            lalu tekan <strong>Cocokkan data contoh</strong>.
           </p>
           <p>
             Pencocokan memakai tiga <strong>data contoh buatan</strong>. Status
@@ -112,32 +96,17 @@ export default function GuidePage() {
           <section>
             <h2>
               <FlaskConical aria-hidden="true" />
-              Siapkan server dan eksperimen
+              Siapkan aplikasi dan eksperimen
             </h2>
             <p>
-              Deteksi, klasifikasi, dan OCR foto browser dapat dipakai tanpa
-              server Python. Pencocokan sintetis memakai database Neon melalui
-              API Next.js, dengan koneksi yang diatur pada environment server.
-              EasyOCR server memerlukan backend riset. Untuk menjalankan secara
-              lokal, instal dependensi lalu buka dua terminal:
+              Deteksi dan klasifikasi berjalan di browser. Pencocokan sintetis dan
+              kontribusi foto tersambung ke Neon melalui Next.js.
             </p>
-            <h3>Server riset · direktori proyek</h3>
-            <pre>
-              <code>
-                python -m pip install -r requirements-research.txt{"\n"}python
-                -m uvicorn api:app --host 127.0.0.1 --port 8000
-              </code>
-            </pre>
             <h3>Antarmuka · direktori web</h3>
             <pre>
               <code>npm ci{"\n"}npm run dev</code>
             </pre>
-            <p>
-              Antarmuka tersedia di <code>http://127.0.0.1:5173</code>. Pada
-              deployment, alamat backend diatur melalui{" "}
-              <code>RESEARCH_API_URL</code>. Unggahan besar memerlukan hosting
-              backend dan batas request yang sesuai.
-            </p>
+            <p>Antarmuka tersedia di <code>http://127.0.0.1:5173</code>.</p>
             <Link className="guide-link" href="/eksperimen">
               Siapkan perintah eksperimen
             </Link>
@@ -148,15 +117,12 @@ export default function GuidePage() {
               Batas yang perlu diperhatikan
             </h2>
             <p>
-              Detektor menggunakan baseline publik COCO. EasyOCR memakai model
-              teks umum; tanpa checkpoint khusus, lokalisasi teks bukan detektor
-              TNKB Bali yang tervalidasi. Model merek, model kendaraan, dan
-              warna membutuhkan label serta checkpoint sendiri.
+              Detektor menggunakan baseline publik COCO. Model merek, model kendaraan,
+              dan warna membutuhkan label serta checkpoint sendiri.
             </p>
             <p>
               Angka 99,25% pada arsip proyek merupakan hasil klasifikasi 400
-              foto arsip dengan split tertentu. Angka itu tidak mengukur akurasi
-              OCR atau performa lapangan di Bali. Dataset Bali beranotasi dan
+              foto arsip dengan split tertentu. Angka itu berlaku pada split tersebut. Dataset Bali beranotasi dan
               uji eksternal tetap diperlukan.
             </p>
             <a className="guide-link" href="/RESEARCH.md">

@@ -15,38 +15,18 @@ export function isClassificationClass(
   return CLASSIFICATION_CLASSES.some((label) => label === value);
 }
 
-export type Engine = "detection" | "research" | "classification";
-export type BrowserMode = Exclude<Engine, "research">;
+export type Engine = "detection" | "classification";
+export type BrowserMode = Engine;
 export type Box = [number, number, number, number];
-export type Attribute = { label: string; confidence: number };
-export type Plate = {
-  nrkb: string;
-  confidence: number;
-  raw?: string;
-  box?: Box;
-  detector_confidence?: number | null;
-  method?: string;
-  evidence?: string;
-  valid?: boolean;
-};
 export type Vehicle = {
   label: VehicleType;
   score: number | null;
   box?: Box;
-  plate?: Plate | null;
-  attributes?: Partial<Record<"make" | "model" | "color", Attribute>>;
 };
 export type PhotoResult = {
   width: number;
   height: number;
   objects: Vehicle[];
-  latency_ms?: number;
-  limited?: boolean;
-  ocr?: {
-    engine: "tesseract-browser";
-    scope: "selected-region" | "detected-vehicles";
-    inspected: number;
-  };
 };
 export type BrowserResult = {
   mode: BrowserMode;
@@ -68,15 +48,6 @@ export type InferenceResponse = {
   status?: "loading" | "analyzing";
   error?: string;
   result?: BrowserResult;
-};
-export type ResearchHealth = {
-  status: string;
-  device: string;
-  official_connected: boolean;
-};
-export type ResearchModels = {
-  checkpoints: Array<{ id: string; ready: boolean; filename: string }>;
-  dataset?: { vehicle_archive: boolean; bali_annotated: boolean };
 };
 export type AdminRecord = {
   make: string;
@@ -104,12 +75,6 @@ export type DatabaseHealth = {
   data_source: "synthetic";
   records: number;
   official_connected: false;
-};
-export type Job = {
-  id: string;
-  state: "queued" | "running" | "done" | "error" | "cancelled";
-  message: string;
-  result?: PhotoResult;
 };
 export const VEHICLE_LABELS: Record<VehicleType, string> = {
   bus: "Bus",

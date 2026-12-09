@@ -2,17 +2,17 @@
 
 ## Notebook OOP dari awal
 
-`Lajur_Riset_Lengkap_Colab.ipynb` kini dibangun dari implementasi baru di `lajur_oop/`. Semua class tampil langsung di notebook tanpa bundle kode lama. Alurnya memisahkan konfigurasi, dataset, model, training, evaluasi, deteksi, dan OCR foto. Fitur riset atribut serta detektor pelat tetap tersedia dengan anotasi Bali. Buka [Colab proyek](https://colab.research.google.com/drive/1y2HmnfaO_PIJMOzWMd7R3dJACA4fI9U4?usp=sharing) dan ikuti [panduan OOP](docs/OOP_DARI_AWAL.md).
+`Lajur_Riset_Lengkap_Colab.ipynb` menampilkan class dari `lajur_oop/` secara langsung. Jalankan klasifikasi, deteksi kendaraan, evaluasi, dan eksperimen atribut opsional. Buka [Colab proyek](https://colab.research.google.com/drive/1y2HmnfaO_PIJMOzWMd7R3dJACA4fI9U4?usp=sharing) dan ikuti [panduan OOP](docs/OOP_DARI_AWAL.md).
 
 Bawaan notebook melakukan training baru; checkpoint lama tidak cocok dengan CNN baru. Bangun notebook dengan `python scripts/build_oop_notebook.py`, uji class dengan `python -m pytest tests/test_oop_workflow.py -q`, dan jalankan validasi lokal 90 foto/satu epoch dengan `python scripts/validate_oop_notebook.py --extras`.
 
-## Ruang riset TNKB Bali
+## Ruang riset kendaraan
 
-Lajur kini memiliki alur foto dengan OCR NRKB, pencocokan administrasi sintetis, serta perangkat pelatihan/evaluasi detektor pelat dan CNN atribut single/multi-task. Deteksi kendaraan mendukung bus, mobil, motor, dan truk; pengklasifikasi arsip tetap tiga kelas.
+Deteksi foto mendukung bus, mobil, motor, dan truk. Klasifikasi foto satu kendaraan memakai tiga kelas. Notebook juga mendukung eksperimen atribut merek, model, dan warna.
 
 Frontend menggunakan Next.js App Router dan TypeScript, dengan komponen Animate UI serta ONNX Runtime Web. Jalankan `python -m pip install -r requirements-research.txt` dan `python -m uvicorn api:app --host 127.0.0.1 --port 8000` dari root proyek. Di terminal kedua, masuk ke `web`, jalankan `npm ci` lalu `npm run dev`. Buka [aplikasi lokal](http://127.0.0.1:5173). Lihat [panduan riset](RESEARCH.md) untuk anotasi, pelatihan, evaluasi, sumber baseline, serta batas implementasi.
 
-Model khusus Bali, merek/model/warna, dan integrasi pemerintah belum tersedia. UI menampilkan ketersediaan checkpoint dan memberi label eksplisit untuk data sintetis. **OCR foto kini berjalan langsung di browser dengan Tesseract LSTM**, sehingga dapat dipakai di Vercel tanpa backend Python. Pilih tab OCR pelat, unggah foto, lalu jalankan analisis; gunakan Pilih area pelat jika nomor kecil atau latarnya ramai. Deteksi kendaraan dan klasifikasi juga berjalan di browser. **Pencocokan sintetis membaca Neon langsung melalui API Next.js**; EasyOCR server tetap memerlukan backend Python terpisah. Lihat [koneksi Neon](docs/NEON_DATABASE.md) untuk skema, migrasi, dan konfigurasi lokal.
+Pencocokan manual memakai data contoh di Neon. Pada mode foto satu kendaraan, pengguna dapat memberi izin untuk menyimpan foto dan koreksi kelas ke antrean tinjauan. Foto disimpan di Vercel Blob privat. Lihat [koneksi Neon](docs/NEON_DATABASE.md).
 
 Demo mendeteksi bus, mobil, motor, dan truk dalam foto. Eksperimennya membandingkan CNN dari notebook lama dengan MobileNetV3 Small berbobot awal ImageNet untuk klasifikasi satu kendaraan dalam tiga kelas arsip.
 
@@ -28,9 +28,9 @@ npm ci
 npm run dev
 ```
 
-Gunakan Node.js 24.x, sama dengan runtime Vercel yang dipatok di `package.json`. `npm run typecheck` memeriksa seluruh TypeScript. Untuk build produksi lokal, jalankan `npm run build` lalu `npm start`; bila backend lokal diperlukan pada mode produksi, atur `RESEARCH_API_URL=http://127.0.0.1:8000` pada proses Next.js.
+Gunakan Node.js 24.x, sesuai runtime Vercel pada `package.json`. Jalankan `npm run typecheck` atau `npm run build` dari `web`.
 
-Di Vercel, pilih root `web`, preset Next.js, dan build `npm run build`. Aktifkan akses file sumber di luar root karena skrip build menyalin panduan riset dari root repo. Neon memasok `DATABASE_URL` pada server. Analisis browser berjalan dengan aset ONNX dan Tesseract dari aplikasi. Atur `RESEARCH_API_URL` hanya jika ingin menghubungkan server EasyOCR.
+Di Vercel, pilih root `web`, preset Next.js, dan build `npm run build`. Aktifkan akses sumber di luar root untuk panduan eksperimen. Hubungkan Neon untuk pencocokan dan Blob privat untuk kontribusi foto. Deteksi serta klasifikasi memakai model ONNX di browser.
 
 Halaman publik menyediakan canonical, metadata, JSON-LD `WebSite`/`SoftwareApplication`, `/robots.txt`, `/sitemap.xml`, `/llms.txt`, dan versi Markdown `/index.md`. Ringkasan migrasi, motion, dan verifikasi ada di [catatan rework](docs/UI_REWORK.md).
 

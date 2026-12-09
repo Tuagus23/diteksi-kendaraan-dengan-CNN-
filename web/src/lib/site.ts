@@ -6,4 +6,4 @@ export const SITE_URL =
 export const REPOSITORY_URL =
   "https://github.com/Tuagus23/diteksi-kendaraan-dengan-CNN-";
 export const siteDescription =
-  "Ruang riset kendaraan dan TNKB Bali. Deteksi kendaraan di foto dan periksa kandidat bacaan pelat dengan bukti yang dapat ditinjau.";
+  "Ruang riset kendaraan. Temukan kendaraan di foto atau kenali jenis satu kendaraan.";

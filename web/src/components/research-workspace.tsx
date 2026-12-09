@@ -15,38 +15,27 @@ import {
   CopyButton,
   CopyButtonIcon,
 } from "@animate-ui/react/primitives/buttons/copy";
-import { useResearch } from "./providers";
+import { useDatabase } from "./providers";
 import { downloadFile } from "@/lib/api";
 const protocol = [
   [
     "Pembagian data",
     "Target 70 / 15 / 15 berdasarkan grup sumber. Hash identik berada pada split yang sama.",
   ],
-  ["Deteksi pelat", "AP per kelas, mAP@0.5 dan mAP@0.5:0.95."],
+  ["Klasifikasi kendaraan", "Macro-F1, recall per kelas, dan confusion matrix."],
   ["Atribut kendaraan", "Accuracy, macro-F1, dan confusion matrix per head."],
-  [
-    "OCR foto",
-    "Exact plate match dan CER per foto. Laporan dapat dipisah berdasarkan kondisi gambar.",
-  ],
   [
     "Uji eksternal Bali",
     "Lokasi atau hari baru, tanpa hash maupun grup yang bertumpang tindih.",
   ],
 ];
 export function ResearchWorkspace() {
-  const { state, models, databaseState, databaseHealth, refresh } =
-    useResearch();
+  const { databaseState, databaseHealth, refresh } =
+    useDatabase();
   const [target, setTarget] = useState("attributes"),
     [epochs, setEpochs] = useState("10"),
     [runName, setRunName] = useState("run-01"),
     [copied, setCopied] = useState(false);
-  const online = state === "online";
-  const checkpoint = (id: string, missing: string) =>
-    online
-      ? models?.checkpoints.some((item) => item.id === id && item.ready)
-        ? "Checkpoint tersedia"
-        : missing
-      : "Belum diperiksa · server diperlukan";
   const rows = [
     [
       "Deteksi kendaraan",
@@ -56,43 +45,15 @@ export function ResearchWorkspace() {
     ],
     [
       "Klasifikasi foto",
-      "MobileNetV3 Small",
+      "CNN kustom · bobot demo lama",
       "Siap di browser · bus, mobil, motor",
       true,
     ],
     [
-      "OCR foto · browser",
-      "Tesseract LSTM · model publik",
-      "Siap di browser · pilih area pelat bila perlu",
-      true,
-    ],
-    [
-      "OCR server",
-      "CRAFT + CRNN · EasyOCR",
-      online
-        ? "Siap di server · unduhan bobot pertama"
-        : "Memerlukan server riset",
-      online,
-    ],
-    [
-      "Detektor TNKB khusus",
-      "SSDLite320 fine-tuning",
-      checkpoint("plate", "Belum dilatih · perlu bbox pelat"),
-      Boolean(
-        online &&
-        models?.checkpoints.some((item) => item.id === "plate" && item.ready),
-      ),
-    ],
-    [
       "Merek / model / warna",
       "MobileNetV3 · single atau multi-task",
-      checkpoint("attributes", "Belum dilatih · perlu label atribut"),
-      Boolean(
-        online &&
-        models?.checkpoints.some(
-          (item) => item.id === "attributes" && item.ready,
-        ),
-      ),
+      "Eksperimen Colab · perlu label atribut",
+      false,
     ],
     [
       "Administrasi sintetis",
@@ -107,7 +68,7 @@ export function ResearchWorkspace() {
   ] as const;
   const epochCount = Math.max(1, Math.min(1000, Number(epochs) || 10));
   const safeRun = runName.replace(/[^a-zA-Z0-9_-]/g, "") || "run-01";
-  const command = `python -m research.training train --task ${target === "plate" ? "plate" : "attributes"}${["make", "model", "color"].includes(target) ? ` --heads ${target}` : ""} --data data/bali --manifest data/bali/manifest.jsonl --output artifacts/research/runs/${target}-${safeRun} --epochs ${epochCount}`;
+  const command = `python -m research.training train --task attributes${["make", "model", "color"].includes(target) ? ` --heads ${target}` : ""} --data data/bali --manifest data/bali/manifest.jsonl --output artifacts/research/runs/${target}-${safeRun} --epochs ${epochCount}`;
   function schema() {
     downloadFile(
       JSON.stringify({
@@ -118,8 +79,6 @@ export function ResearchWorkspace() {
         make: "Toyota",
         model: "Avanza",
         color: "white",
-        plate_bbox: [180, 320, 360, 380],
-        plate_text: "DK1234ABC",
         quality_flags: ["day"],
         example_only: true,
       }) + "\n",
@@ -141,10 +100,10 @@ export function ResearchWorkspace() {
           <Button
             className="button secondary"
             onClick={() => void refresh()}
-            disabled={state === "checking"}
+            disabled={databaseState === "checking"}
           >
             <RefreshCw aria-hidden="true" />
-            {state === "checking" ? "Memeriksa…" : "Periksa ulang"}
+            {databaseState === "checking" ? "Memeriksa…" : "Periksa Neon"}
           </Button>
         </div>
         <div
@@ -204,7 +163,6 @@ export function ResearchWorkspace() {
                 <option value="make">CNN single-task: merek</option>
                 <option value="model">CNN single-task: model</option>
                 <option value="color">CNN single-task: warna</option>
-                <option value="plate">Detektor pelat TNKB</option>
               </select>
             </div>
             <div>
@@ -288,8 +246,7 @@ export function ResearchWorkspace() {
             Baca panduan riset
           </Link>
           <p className="muted small">
-            Dataset tiga kelas arsip tidak memiliki label merek, model, warna,
-            atau bbox pelat.
+            Dataset tiga kelas arsip tidak memiliki label merek, model, atau warna.
           </p>
         </section>
       </div>

@@ -8,7 +8,6 @@ import {
   ScanLine,
   GitBranch,
   RefreshCw,
-  Cable,
   Database,
   ChevronRight,
 } from "lucide-react";
@@ -17,7 +16,7 @@ import {
   HighlightItem,
 } from "@animate-ui/react/primitives/effects/highlight";
 import { Button } from "@animate-ui/react/primitives/buttons/button";
-import { useResearch } from "./providers";
+import { useDatabase } from "./providers";
 import { REPOSITORY_URL } from "@/lib/site";
 const links = [
   { href: "/", label: "Analisis foto", short: "Foto", icon: ImageIcon },
@@ -36,7 +35,7 @@ const links = [
 ];
 export function AppSidebar() {
   const pathname = usePathname();
-  const { state, databaseState, refresh } = useResearch();
+  const { databaseState, refresh } = useDatabase();
   return (
     <aside className="app-sidebar" aria-label="Navigasi utama">
       <Link className="brand" href="/" aria-label="Lajur, beranda">
@@ -76,33 +75,6 @@ export function AppSidebar() {
         </Highlight>
       </nav>
       <div className="sidebar-bottom">
-        <div className="connection-card">
-          <div className="connection-heading">
-            <Cable aria-hidden="true" />
-            <span>OCR server</span>
-            <span className="status-dot" data-state={state} />
-          </div>
-          <p>
-            <span className="mobile-server-label">OCR server · </span>
-            {state === "online"
-              ? "Siap digunakan"
-              : state === "checking"
-                ? "Memeriksa koneksi…"
-                : "Belum tersedia"}
-          </p>
-          <small>
-            EasyOCR memerlukan server riset. Pemeriksaan foto tetap bisa
-            digunakan di perangkatmu.
-          </small>
-          <Button
-            className="connection-retry"
-            onClick={() => void refresh()}
-            disabled={state === "checking"}
-          >
-            <RefreshCw aria-hidden="true" />
-            Periksa koneksi
-          </Button>
-        </div>
         <div className="database-mini">
           <Database aria-hidden="true" />
           <span>
@@ -115,6 +87,12 @@ export function AppSidebar() {
           </span>
           <span className="status-dot" data-state={databaseState} />
         </div>
+        {databaseState === "offline" && (
+          <Button className="connection-retry" onClick={() => void refresh()}>
+            <RefreshCw aria-hidden="true" />
+            Periksa koneksi Neon
+          </Button>
+        )}
         <a
           href={REPOSITORY_URL}
           className="repository-link"
