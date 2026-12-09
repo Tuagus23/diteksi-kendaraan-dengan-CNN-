@@ -1,0 +1,222 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T02:15:00+08:00",
+  "title": "Design System: Lajur",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Kertas dingin",
+        "canonical": "#f5f7fb"
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Putih panel",
+        "canonical": "#fff"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta blueprint",
+        "canonical": "#172c47"
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Tinta sekunder",
+        "canonical": "#596b81"
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Garis dingin",
+        "canonical": "#dfe6ef"
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Kobalt tindakan",
+        "canonical": "#315fe8"
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Kobalt hover",
+        "canonical": "#244bc1"
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Kobalt lembut",
+        "canonical": "#edf2ff"
+      },
+      "stage": {
+        "role": "neutral",
+        "displayName": "Biru panggung",
+        "canonical": "#172b43"
+      },
+      "annotation": {
+        "role": "secondary",
+        "displayName": "Amber anotasi",
+        "canonical": "#ffdc73"
+      },
+      "sidebar": {
+        "role": "neutral",
+        "displayName": "Biru tinta navigasi",
+        "canonical": "#fff"
+      },
+      "focus": {
+        "role": "primary",
+        "displayName": "Kobalt fokus",
+        "canonical": "#315fe8"
+      },
+      "success": {
+        "role": "tertiary",
+        "displayName": "Hijau status",
+        "canonical": "#247555"
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Merah tinjauan",
+        "canonical": "#a13941"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Judul halaman",
+        "purpose": "Menamai ruang foto, video, atau eksperimen."
+      },
+      "headline": {
+        "displayName": "Judul kelompok bukti",
+        "purpose": "Memisahkan identifikasi dan kelompok riset."
+      },
+      "title": {
+        "displayName": "Judul panel",
+        "purpose": "Menamai kontrol dan hasil analisis."
+      },
+      "body": {
+        "displayName": "Teks antarmuka",
+        "purpose": "Membawa penjelasan dalam ruang kerja."
+      },
+      "label": {
+        "displayName": "Label kontrol",
+        "purpose": "Menamai metode, sumber, dan input."
+      },
+      "numeric": {
+        "displayName": "Skor dan numerik",
+        "purpose": "Menyandingkan nilai aktual dengan angka monospace."
+      },
+      "plate-reading": {
+        "displayName": "Bacaan pelat",
+        "purpose": "Menampilkan kandidat NRKB yang diperiksa."
+      },
+      "command": {
+        "displayName": "Perintah pelatihan",
+        "purpose": "Menampilkan perintah aktual yang dapat disalin."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "purpose": "Animasi ringan dengan AnimateUIProvider",
+        "value": "0.85",
+        "name": "provider-tempo"
+      },
+      {
+        "purpose": "Sorotan navigasi, tab, dan hasil",
+        "value": "motionTokens.spring.selection",
+        "name": "selection"
+      },
+      {
+        "purpose": "TabsContents resmi",
+        "value": "motionTokens.spring.slide",
+        "name": "tabs"
+      },
+      {
+        "purpose": "Fade hasil pencocokan",
+        "value": "motionTokens.transition.swap",
+        "name": "record"
+      },
+      {
+        "purpose": "Perpindahan rute resmi",
+        "value": "PageTransition fade",
+        "name": "route"
+      },
+      {
+        "purpose": "Hanya saat terlihat dan dokumen aktif",
+        "value": "1.4s opacity; 2.5s reduced",
+        "name": "processing"
+      },
+      {
+        "purpose": "Mengikuti preferensi sistem, mempertahankan fade dan status",
+        "value": "ReducedMotionConfig",
+        "name": "reduced-motion"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "1600px"
+      },
+      {
+        "name": "compact",
+        "value": "1250px"
+      },
+      {
+        "name": "horizontal-navigation",
+        "value": "1000px"
+      },
+      {
+        "name": "stacked",
+        "value": "780px"
+      },
+      {
+        "name": "mobile",
+        "value": "560px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "css": ".ds-reference{font-family:Manrope,\"Segoe UI\",sans-serif;color:#172c47;background:#f5f7fb;padding:24px;border-radius:14px;font-size:16px;}",
+      "html": "<p class=\"ds-reference\">Lajur · Ruang kerja riset kendaraan</p>",
+      "description": "Komponen aktual tercatat di web/src/components; token dan layout mengikuti DESIGN.md serta web/src/app/globals.css.",
+      "kind": "custom",
+      "name": "Referensi komponen Next.js"
+    }
+  ],
+  "narrative": {
+    "northStar": "Lembar inspeksi teknis",
+    "overview": "Ruang inspeksi dengan sidebar putih, kanvas abu kebiruan, media biru tinta, dan kontrol sumber di atas foto serta hasil. Next.js dan TypeScript memisahkan konten server, interaksi client, dan worker ONNX. Kobalt menandai tindakan, amber menghubungkan temuan dan anotasi. Manrope untuk antarmuka; IBM Plex Mono untuk nilai aktual. Animasi ringan memakai Animate UI tempo 0.85.",
+    "keyCharacteristics": [
+      "Sidebar putih dengan navigasi aktif kobalt; media biru tinta.",
+      "Kobalt untuk tindakan; amber untuk hubungan temuan dan anotasi.",
+      "Foto aktual, bukti terkelompok, dan numerik monospace yang fungsional.",
+      "Umpan balik keadaan yang singkat dan tetap terbaca dengan gerak dikurangi."
+    ],
+    "rules": [
+      {
+        "name": "The Action and Evidence Rule",
+        "body": "Gunakan kobalt untuk tindakan dan pilihan aktif, serta amber untuk anotasi kendaraan dan hubungan nomor temuan; pertahankan penanda sumber sintetis yang eksplisit.",
+        "section": "colors"
+      },
+      {
+        "name": "The Real Readings Rule",
+        "body": "Pakai monospace pada bacaan pelat, skor, ukuran, ID, kode wilayah, dan perintah aktual; pertahankan teks antarmuka dalam Manrope.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Inspection Rule",
+        "body": "Bangun hierarki melalui garis, ruang, dan warna permukaan; pertahankan panel inspeksi tanpa bayangan.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do pertahankan kaitan nomor antara temuan, anotasi kendaraan, dan bukti terpilih.",
+      "Do gunakan kobalt untuk tindakan dan amber untuk anotasi serta nomor temuan terpilih.",
+      "Do tampilkan bacaan, ukuran, skor, ID, dan perintah aktual dengan IBM Plex Mono.",
+      "Do jaga fokus keyboard, nama aksesibel lengkap, dan umpan balik proses saat gerak dikurangi.",
+      "Do pertahankan label sumber sintetis dan kelompok observasi yang berbeda dari pencocokan administrasi."
+    ],
+    "donts": [
+      "Don't kembalikan palet krem/kuning tindakan, Instrument Sans, atau batas konten 1160px dari sistem terdahulu.",
+      "Don't tambahkan kisi blueprint dekoratif atau angka teknis yang tidak merepresentasikan nilai aktual.",
+      "Don't beri bayangan pada panel inspeksi atau mengganti foto kerja dengan ilustrasi dekoratif.",
+      "Don't menyembunyikan konten utama pada first paint atau menambah entrance berurutan."
+    ]
+  }
+}
