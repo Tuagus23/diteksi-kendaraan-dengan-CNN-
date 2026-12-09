@@ -2,6 +2,7 @@ import { env, InferenceSession, Tensor } from "onnxruntime-web/wasm";
 import type {
   BrowserMode,
   BrowserResult,
+  InferenceMessage,
   InferenceRequest,
   InferenceResponse,
 } from "./types";
@@ -13,7 +14,7 @@ type WorkerScope = {
   postMessage: (data: InferenceResponse) => void;
   addEventListener: (
     type: "message",
-    listener: (event: MessageEvent<InferenceRequest>) => void,
+    listener: (event: MessageEvent<InferenceMessage>) => void,
   ) => void;
 };
 const scope = self as unknown as WorkerScope;
@@ -23,20 +24,57 @@ const model = {
 };
 env.wasm.numThreads = 1;
 env.wasm.initTimeout = 30000;
+const runtimeUrl = new URL("/runtime/ort-wasm-simd-threaded.mjs", scope.location.origin);
+runtimeUrl.searchParams.set("v", env.versions.web ?? "");
 env.wasm.wasmPaths = {
-  mjs: `${scope.location.origin}/runtime/ort-wasm-simd-threaded.mjs`,
-  wasm: `${scope.location.origin}/runtime/ort-wasm-simd-threaded.wasm`,
+  mjs: runtimeUrl.href,
 };
-const sessions = new Map<BrowserMode, InferenceSession>();
-async function sessionFor(mode: BrowserMode) {
+const wasmUrl = new URL(runtimeUrl.href);
+wasmUrl.pathname = wasmUrl.pathname.replace(/\.mjs$/, ".wasm");
+
+async function download(url: string | URL) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Model asset returned HTTP ${response.status}`);
+  return response.arrayBuffer();
+}
+
+let runtime: Promise<void> | undefined;
+function loadRuntime() {
+  runtime ??= download(wasmUrl)
+    .then((binary) => {
+      env.wasm.wasmBinary = binary;
+    })
+    .catch((error) => {
+      runtime = undefined;
+      throw error;
+    });
+  return runtime;
+}
+
+const sessions = new Map<BrowserMode, Promise<InferenceSession>>();
+function sessionFor(mode: BrowserMode) {
   const current = sessions.get(mode);
   if (current) return current;
-  const session = await InferenceSession.create(
-    `${scope.location.origin}/models/${model[mode].filename}?schema=2`,
-    { executionProviders: ["wasm"] },
+
+  // ONNX Runtime fetches URL-based models only after its WebAssembly backend starts.
+  const weightsUrl = new URL(
+    `/models/${model[mode].filename}?schema=2`,
+    scope.location.origin,
   );
-  sessions.set(mode, session);
-  return session;
+  const ready = Promise.all([download(weightsUrl), loadRuntime()])
+    .then(async ([weights]) => {
+      const session = await InferenceSession.create(new Uint8Array(weights), {
+        executionProviders: ["wasm"],
+      });
+      delete env.wasm.wasmBinary;
+      return session;
+    })
+    .catch((error) => {
+      sessions.delete(mode);
+      throw error;
+    });
+  sessions.set(mode, ready);
+  return ready;
 }
 async function run({
   id,
@@ -47,7 +85,7 @@ async function run({
   scoreThreshold,
 }: InferenceRequest) {
   try {
-    if (!sessions.has(mode)) scope.postMessage({ id, status: "loading" });
+    scope.postMessage({ id, status: "loading" });
     const session = await sessionFor(mode);
     scope.postMessage({ id, status: "analyzing" });
     const size = model[mode].size;
@@ -86,5 +124,12 @@ async function run({
 }
 let queue = Promise.resolve();
 scope.addEventListener("message", (event) => {
-  queue = queue.then(() => run(event.data));
+  const request = event.data;
+  if ("prepare" in request) {
+    void sessionFor(request.prepare).catch(() => {
+      // A later analysis can retry a failed download.
+    });
+    return;
+  }
+  queue = queue.then(() => run(request));
 });

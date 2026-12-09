@@ -2,7 +2,12 @@ import {
   DEFAULT_DETECTION_THRESHOLD,
   validateDetectionThreshold,
 } from "./detection";
-import type { BrowserMode, BrowserResult, InferenceResponse } from "./types";
+import type {
+  BrowserMode,
+  BrowserResult,
+  InferenceMessage,
+  InferenceResponse,
+} from "./types";
 const INPUT_SIZE = { detection: 320, classification: 224 };
 const MAX_IMAGE_PIXELS = 32_000_000;
 const MAX_DETECTOR_EDGE = 1600;
@@ -18,7 +23,7 @@ let nextRequest = 0;
 function inferenceWorker() {
   if (worker) return worker;
 
-  const instance = new Worker("/runtime/inference.worker.js?schema=4", {
+  const instance = new Worker("/runtime/inference.worker.js?schema=5", {
     type: "module",
   });
   instance.addEventListener(
@@ -52,6 +57,14 @@ function inferenceWorker() {
   });
   worker = instance;
   return worker;
+}
+
+export function prepareBrowserAnalysis(mode: BrowserMode) {
+  try {
+    inferenceWorker().postMessage({ prepare: mode } satisfies InferenceMessage);
+  } catch {
+    // The explicit analysis handles worker startup failures.
+  }
 }
 
 function runModel(

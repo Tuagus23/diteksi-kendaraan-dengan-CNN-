@@ -43,6 +43,7 @@ export type InferenceRequest = {
   pixels: Float32Array;
   scoreThreshold?: number;
 };
+export type InferenceMessage = InferenceRequest | { prepare: BrowserMode };
 export type InferenceResponse = {
   id: number;
   status?: "loading" | "analyzing";

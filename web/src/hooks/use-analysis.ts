@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { downloadFile } from "@/lib/api";
-import { analyze, cancelBrowserAnalysis } from "@/lib/inference";
+import {
+  analyze,
+  cancelBrowserAnalysis,
+  prepareBrowserAnalysis,
+} from "@/lib/inference";
 import {
   DEFAULT_DETECTION_THRESHOLD,
   MIN_DETECTION_THRESHOLD,
@@ -60,6 +64,9 @@ export function useAnalysis() {
     },
     [cancel],
   );
+  useEffect(() => {
+    if (source) prepareBrowserAnalysis(engine);
+  }, [engine, source]);
   const clear = useCallback(() => {
     setPhotoResult(null);
     setSelected(0);
