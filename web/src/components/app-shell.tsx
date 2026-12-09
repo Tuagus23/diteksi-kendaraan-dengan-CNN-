@@ -1,126 +1,38 @@
 "use client";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  BookOpen,
-  FlaskConical,
-  ImageIcon,
-  ScanLine,
-  GitBranch,
-  RefreshCw,
-  Database,
-  ChevronRight,
-} from "lucide-react";
-import {
-  Highlight,
-  HighlightItem,
-} from "@animate-ui/react/primitives/effects/highlight";
-import { Button } from "@animate-ui/react/primitives/buttons/button";
-import { useDatabase } from "./providers";
-import { REPOSITORY_URL } from "@/lib/site";
+import { ScanLine } from "lucide-react";
+
 const links = [
-  { href: "/", label: "Analisis foto", short: "Foto", icon: ImageIcon },
-  {
-    href: "/eksperimen",
-    label: "Model & eksperimen",
-    short: "Eksperimen",
-    icon: FlaskConical,
-  },
-  {
-    href: "/panduan",
-    label: "Panduan penggunaan",
-    short: "Panduan",
-    icon: BookOpen,
-  },
+  { href: "/", label: "Analisis" },
+  { href: "/eksperimen", label: "Eksperimen" },
+  { href: "/panduan", label: "Panduan" },
 ];
-export function AppSidebar() {
+
+export function WorkspaceHeader() {
   const pathname = usePathname();
-  const { databaseState, refresh } = useDatabase();
+
   return (
-    <aside className="app-sidebar" aria-label="Navigasi utama">
-      <Link className="brand" href="/" aria-label="Lajur, beranda">
-        <span className="brand-symbol">
-          <ScanLine aria-hidden="true" />
-        </span>
-        <span>
-          Lajur<small>Periksa foto dan kendaraan</small>
-        </span>
-      </Link>
-      <nav aria-label="Ruang kerja">
-        <Highlight
-          mode="parent"
-          controlledItems
-          value={pathname}
-          hover={false}
-          click={false}
-          className="nav-highlight"
-          containerClassName="nav-links"
-        >
-          {links.map(({ href, label, short, icon: Icon }) => (
-            <HighlightItem key={href} value={href} asChild>
-              <Link
-                href={href}
-                className="nav-link"
-                aria-current={pathname === href ? "page" : undefined}
-                aria-label={label}
-              >
-                <Icon aria-hidden="true" />
-                <span className="nav-label">{label}</span>
-                <span className="nav-short" aria-hidden="true">
-                  {short}
-                </span>
-              </Link>
-            </HighlightItem>
+    <header className="workspace-header">
+      <div className="workspace-header-inner">
+        <Link className="brand" href="/" aria-label="Lajur, beranda">
+          <span className="brand-symbol"><ScanLine aria-hidden="true" /></span>
+          Lajur
+        </Link>
+        <nav className="nav-links" aria-label="Navigasi utama">
+          {links.map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              className="nav-link"
+              aria-current={pathname === href ? "page" : undefined}
+            >
+              {label}
+            </Link>
           ))}
-        </Highlight>
-      </nav>
-      <div className="sidebar-bottom">
-        <div className="database-mini">
-          <Database aria-hidden="true" />
-          <span>
-            Data contoh ·{" "}
-            {databaseState === "online"
-              ? "Siap"
-              : databaseState === "checking"
-                ? "Memeriksa…"
-                : "Belum terhubung"}
-          </span>
-          <span className="status-dot" data-state={databaseState} />
-        </div>
-        {databaseState === "offline" && (
-          <Button className="connection-retry" onClick={() => void refresh()}>
-            <RefreshCw aria-hidden="true" />
-            Periksa koneksi Neon
-          </Button>
-        )}
-        <a
-          href={REPOSITORY_URL}
-          className="repository-link"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <GitBranch aria-hidden="true" />
-          Sumber di GitHub
-        </a>
-        <span className="project-note">Riset pelat Bali · kode DK</span>
+        </nav>
       </div>
-    </aside>
-  );
-}
-export function WorkspaceTopbar() {
-  const pathname = usePathname();
-  const current = links.find((link) => link.href === pathname);
-  return (
-    <header className="workspace-topbar">
-      <div className="breadcrumbs">
-        <span>Ruang kerja</span>
-        <ChevronRight aria-hidden="true" />
-        <span>{current?.label ?? "Lajur"}</span>
-      </div>
-      <span className="runtime-indicator">
-        <span className="status-dot" data-state="online" />
-        Pemeriksaan foto tersedia
-      </span>
     </header>
   );
 }

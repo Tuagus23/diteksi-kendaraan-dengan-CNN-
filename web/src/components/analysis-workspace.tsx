@@ -1,23 +1,7 @@
 "use client";
 
-import {
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type CSSProperties,
-} from "react";
-import {
-  Crosshair,
-  Download,
-  FileImage,
-  ImageIcon,
-  RefreshCw,
-  ScanLine,
-  ShieldCheck,
-  Square,
-  Upload,
-  CheckCircle2,
-} from "lucide-react";
+import { useRef, useState, type CSSProperties } from "react";
+import { Download, ImageIcon, ScanLine, Upload } from "lucide-react";
 import { Button } from "@animate-ui/react/primitives/buttons/button";
 import {
   Highlight,
@@ -32,59 +16,22 @@ import {
   TabsList,
   TabsTrigger,
 } from "@animate-ui/react/primitives/tabs";
-import { useShouldReduceMotion } from "@animate-ui/react/utils/motion";
-import { useInView } from "motion/react";
 import { useAnalysis } from "@/hooks/use-analysis";
-import { IdentityPanel } from "./identity-panel";
-import { PhotoContribution } from "./photo-contribution";
 import {
   VEHICLE_LABELS,
   isClassificationClass,
   percentage,
   type Engine,
 } from "@/lib/types";
-const methods: Array<{
-  value: Engine;
-  name: string;
-  detail: string;
-}> = [
-  {
-    value: "detection",
-    name: "Cari kendaraan",
-    detail:
-      "Temukan bus, mobil, motor, dan truk dalam satu foto. Pilih hasil untuk melihat letaknya.",
-  },
-  {
-    value: "classification",
-    name: "Foto satu kendaraan",
-    detail:
-      "Kenali jenis bus, mobil, atau motor dari foto yang berfokus pada satu kendaraan.",
-  },
-];
-const subscribeVisibility = (listener: () => void) => {
-  document.addEventListener("visibilitychange", listener);
-  return () => document.removeEventListener("visibilitychange", listener);
-};
-function ProcessingIndicator() {
-  const ref = useRef<HTMLSpanElement>(null),
-    visible = useInView(ref);
-  const pageVisible = useSyncExternalStore(
-    subscribeVisibility,
-    () => document.visibilityState === "visible",
-    () => true,
-  );
-  const reduce = useShouldReduceMotion();
-  return (
-    <span
-      ref={ref}
-      className="processing-indicator"
-      data-active={visible && pageVisible}
-      data-reduced={reduce}
-    >
-      <ScanLine aria-hidden="true" />
-    </span>
-  );
-}
+import { IdentityPanel } from "./identity-panel";
+import { PhotoContribution } from "./photo-contribution";
+
+const methods = [
+  { value: "detection", name: "Cari kendaraan", detail: "Tandai bus, mobil, motor, dan truk dalam foto." },
+  { value: "classification", name: "Foto satu kendaraan", detail: "Kenali bus, mobil, atau motor dalam foto." },
+] as const;
+const thresholds = [10, 20, 30, 40, 50, 60, 70, 80, 90];
+
 export function AnalysisWorkspace({
   photoContributionsEnabled,
 }: {
@@ -94,460 +41,274 @@ export function AnalysisWorkspace({
   const input = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const classification = a.engine === "classification";
+  const prediction = classification ? a.objects[0] : undefined;
   const result = a.photoResult;
-  const prediction = classification ? result?.objects[0] : undefined;
-  const width = a.photoResult?.width ?? a.source?.width ?? 1200;
-  const height = a.photoResult?.height ?? a.source?.height ?? 900;
+  const width = result?.width ?? a.source?.width ?? 1;
+  const height = result?.height ?? a.source?.height ?? 1;
+  const controlsBusy = a.busy || a.preparing;
+
   return (
     <>
-      <section
-        id="analysis-controls"
-        className="analysis-toolbar"
-        aria-label="Berkas dan metode analisis"
-      >
-        <h2 className="toolbar-heading">
-          <span className="step-number">1</span> Unggah foto
-        </h2>
-        <div
-          className="source-bar"
-          data-dragging={dragging}
-          onDragOver={(event) => {
-            event.preventDefault();
-            if (!a.busy) setDragging(true);
-          }}
-          onDragLeave={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget as Node))
-              setDragging(false);
-          }}
-          onDrop={(event) => {
-            event.preventDefault();
-            setDragging(false);
-            if (!a.busy) void a.acceptFile(event.dataTransfer.files[0]);
-          }}
-        >
+      <div className="analysis-grid">
+        <section className="photo-column" aria-label="Foto untuk analisis">
           <input
             ref={input}
-            id="media-file"
             type="file"
-            accept={".jpg,.jpeg,.png,.webp"}
+            accept=".jpg,.jpeg,.png,.webp"
             hidden
             onChange={(event) => {
               void a.acceptFile(event.target.files?.[0]);
               event.target.value = "";
             }}
           />
-          <Button
-            className={`button ${a.source ? "secondary" : "primary"} upload-button`}
-            onClick={() => input.current?.click()}
-            disabled={a.busy || a.preparing}
-          >
-            <Upload aria-hidden="true" />
-            {a.preparing ? "Menyiapkan…" : "Pilih foto"}
-          </Button>
-          <div className="source-description">
-            <strong>{a.source?.name ?? "Pilih atau tarik foto ke sini"}</strong>
-            <span>
-              {dragging
-                ? "Lepaskan berkas untuk mengunggah"
-                : "JPG, PNG, WebP · maksimal 10 MB"}
-            </span>
-          </div>
-          {
-            <Button
-              className="button quiet example-button"
-              onClick={a.loadExample}
-              disabled={a.busy}
-            >
-              <ImageIcon aria-hidden="true" />
-              Coba foto contoh
-            </Button>
-          }
-        </div>
-        <h2 className="toolbar-heading method-heading">
-          <span className="step-number">2</span> Pilih pemeriksaan
-        </h2>
-        {
-          <Tabs
-            value={a.engine}
-            onValueChange={(value) => a.changeEngine(value as Engine)}
-            className="method-tabs"
-          >
-            <TabsHighlight mode="parent" className="method-highlight">
-              <TabsList className="method-list" aria-label="Metode analisis">
-                {methods.map((method) => (
-                  <TabsHighlightItem
-                    key={method.value}
-                    value={method.value}
-                    asChild
-                  >
-                    <TabsTrigger
-                      id={`method-${method.value}`}
-                      className="method-trigger"
-                      value={method.value}
-                      disabled={a.busy}
-                    >
-                      <span>{method.name}</span>
-                    </TabsTrigger>
-                  </TabsHighlightItem>
-                ))}
-              </TabsList>
-            </TabsHighlight>
-            <TabsContents className="method-contents">
-              {methods.map((method) => (
-                <TabsContent
-                  key={method.value}
-                  value={method.value}
-                  className="method-content"
-                >
-                  <p>{method.detail}</p>
-                </TabsContent>
-              ))}
-            </TabsContents>
-          </Tabs>
-        }
-        {a.engine === "detection" && (
-          <div className="detection-options">
-            <div>
-              <label htmlFor="detection-threshold">Batas skor minimum</label>
-              <p id="detection-threshold-help">
-                Turunkan untuk melihat lebih banyak kandidat. Skor rendah lebih
-                rentan salah atau berulang. Setelah analisis, hasil berubah
-                langsung saat batas diganti.
-              </p>
-            </div>
-            <select
-              id="detection-threshold"
-              value={a.detectionThreshold}
-              disabled={a.busy || a.preparing}
-              aria-describedby="detection-threshold-help"
-              onChange={(event) =>
-                a.changeDetectionThreshold(Number(event.target.value))
-              }
-            >
-              {[10, 20, 30, 40, 50, 60, 70, 80, 90].map((score) => (
-                <option key={score} value={score / 100}>
-                  {score}%{score === 50 ? " (bawaan)" : ""}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-        <div className="analysis-action">
-          <p>
-            {classification && photoContributionsEnabled
-              ? "Analisis berjalan di perangkatmu. Foto dikirim hanya jika kamu memilih untuk menyumbangkannya."
-              : "Diproses di perangkatmu. Foto tidak diunggah ke server."}
-          </p>
-          <Button
-            className="button primary run-button"
-            onClick={() => void a.run()}
-            disabled={a.busy || a.preparing || !a.source}
-          >
-            <ScanLine aria-hidden="true" />
-            {a.busy
-              ? "Menganalisis…"
-              : classification
-                ? "Kenali kendaraan"
-                : "Cari kendaraan"}
-          </Button>
-        </div>
-      </section>
-      <div className="inspection-grid">
-        <figure className="media-viewer">
-          <div className="viewer-header">
-            <div>
-              {<FileImage aria-hidden="true" />}
-              <span>Pratinjau foto</span>
-              {a.source?.example && <span className="tag neutral">Contoh</span>}
-            </div>
-            <span className="media-dimensions">
-              {a.source ? `${width} × ${height}` : "Belum ada berkas"}
-            </span>
-          </div>
           <div
-            className="media-stage"
-            data-empty={!a.source}
-            aria-busy={a.busy}
+            className="photo-input"
+            data-dragging={dragging}
+            data-loaded={Boolean(a.source)}
+            onDragOver={(event) => {
+              event.preventDefault();
+              if (!controlsBusy) setDragging(true);
+            }}
+            onDragLeave={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node))
+                setDragging(false);
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              setDragging(false);
+              if (!controlsBusy) void a.acceptFile(event.dataTransfer.files[0]);
+            }}
           >
             {a.source ? (
-              <div
-                className="media-frame"
-                style={
-                  {
-                    "--media-max-width": `${(480 * width) / height}px`,
-                  } as CSSProperties
-                }
-              >
-                {
-                  <img
-                    src={a.source.url}
-                    width={a.source.width}
-                    height={a.source.height}
-                    alt={
-                      a.source.example
-                        ? "Lalu lintas di Jalan Casablanca, Jakarta, untuk contoh deteksi kendaraan"
-                        : "Foto kendaraan yang dipilih untuk analisis"
-                    }
-                  />
-                }
-                {!classification && (
-                  <div className="vehicle-overlays" aria-hidden="true">
-                    {a.objects.map(
-                      (object, index) =>
-                        object.box && (
-                          <div
-                            key={`${index}-${object.label}`}
-                            className={`vehicle-box ${index === a.selected ? "selected" : ""}`}
-                            style={{
-                              left: `${(object.box[0] / width) * 100}%`,
-                              top: `${(object.box[1] / height) * 100}%`,
-                              width: `${((object.box[2] - object.box[0]) / width) * 100}%`,
-                              height: `${((object.box[3] - object.box[1]) / height) * 100}%`,
-                            }}
-                          >
-                            <span
-                              className={
-                                object.box[0] / width > 0.75 ? "align-end" : ""
-                              }
+              <figure className="media-viewer">
+                <div className="viewer-header">
+                  <div>
+                    <strong>{a.source.name}</strong>
+                    <span>{width} × {height} piksel</span>
+                  </div>
+                  <Button
+                    className="button quiet"
+                    onClick={() => input.current?.click()}
+                    disabled={controlsBusy}
+                  >
+                    Ganti foto
+                  </Button>
+                </div>
+                <div className="media-stage" aria-busy={a.busy}>
+                  <div
+                    className="media-frame"
+                    style={{ "--photo-ratio": width / height } as CSSProperties}
+                  >
+                    <img
+                      src={a.source.url}
+                      width={a.source.width}
+                      height={a.source.height}
+                      alt={a.source.example ? "Lalu lintas di Jalan Casablanca, Jakarta" : "Foto untuk analisis kendaraan"}
+                    />
+                    {!classification && (
+                      <div className="vehicle-overlays" aria-hidden="true">
+                        {a.objects.map(({ box, label }, index) =>
+                          box && (
+                            <div
+                              className={index === a.selected ? "vehicle-box selected" : "vehicle-box"}
+                              key={index + "-" + label}
+                              style={{
+                                left: (box[0] / width) * 100 + "%",
+                                top: (box[1] / height) * 100 + "%",
+                                width: ((box[2] - box[0]) / width) * 100 + "%",
+                                height: ((box[3] - box[1]) / height) * 100 + "%",
+                              }}
                             >
-                              {index + 1}{" "}
-                              {VEHICLE_LABELS[object.label]}
-                            </span>
-                          </div>
-                        ),
+                              <span className={box[0] / width > 0.75 ? "align-end" : ""}>
+                                {index + 1} {VEHICLE_LABELS[label]}
+                              </span>
+                            </div>
+                          ),
+                        )}
+                      </div>
                     )}
                   </div>
-                )}
-              </div>
+                </div>
+              </figure>
             ) : (
-              <div className="media-empty">
-                {<ImageIcon aria-hidden="true" />}
-                <strong>{"Foto kendaraanmu tampil di sini"}</strong>
-                <p>
-                  {
-                    "Pilih foto di atas atau coba foto contoh. Hasil analisis akan ditampilkan di sebelahnya."
-                  }
-                </p>
-                {<span>JPG, PNG, WebP · maksimal 10 MB</span>}
-              </div>
-            )}
-            {a.busy && (
-              <div className="stage-processing">
-                <ProcessingIndicator />
-                <span>
-                  {a.phase === "loading" ? "Analisis berlangsung" : ""}
-                </span>
+              <div className="upload-placeholder">
+                <span className="upload-symbol"><ImageIcon aria-hidden="true" /></span>
+                <h2>Unggah foto</h2>
+                <p>{dragging ? "Lepaskan foto di sini." : "Pilih foto atau tarik ke sini."}</p>
+                <Button
+                  className="button primary"
+                  onClick={() => input.current?.click()}
+                  disabled={controlsBusy}
+                >
+                  <Upload aria-hidden="true" />
+                  {a.preparing ? "Menyiapkan…" : "Pilih foto"}
+                </Button>
+                <span className="field-help">JPG, PNG, atau WebP · Maks. 10 MB</span>
               </div>
             )}
           </div>
-          <figcaption className="viewer-caption">
-            <p>
-              {a.source
-                ? "Pilih baris hasil untuk menyorot kendaraan dan melihat buktinya."
-                : "Gunakan foto yang terang agar kendaraan terlihat jelas."}
-            </p>
+          <div className="photo-tools">
+            <Button className="text-button" onClick={a.loadExample} disabled={controlsBusy}>
+              Coba foto contoh
+            </Button>
             {a.source?.example && (
-              <span>
-                <a
-                  href="https://commons.wikimedia.org/wiki/File:Traffic_in_the_street_of_Casablanca,_Jakarta;_November_2011.jpg"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Foto Nugroho Adie
-                </a>{" "}
-                ·{" "}
-                <a
-                  href="https://creativecommons.org/licenses/by/2.0/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  CC BY 2.0
-                </a>{" "}
-                · Bukan dataset uji Bali
+              <span className="field-help photo-credit">
+                <a href="https://commons.wikimedia.org/wiki/File:Traffic_in_the_street_of_Casablanca,_Jakarta;_November_2011.jpg">
+                  Nugroho Adie
+                </a>
+                {" · "}
+                <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>
               </span>
             )}
-          </figcaption>
-        </figure>
-        <section className="findings-panel" aria-labelledby="findings-title">
-          <div className="panel-title">
-            <div className="findings-title">
-              <h2 id="findings-title">
-                {classification
-                  ? "Perkiraan jenis kendaraan"
-                  : "Hasil pemeriksaan"}
-              </h2>
-              {result && (
-                <span className="result-count">
-                  {a.objects.length}
-                  {classification ? " kelas" : ""}
-                </span>
-              )}
-            </div>
-            <Crosshair aria-hidden="true" />
-          </div>
-
-          <div
-            className="analysis-status"
-            role="status"
-            aria-live="polite"
-            data-state={a.phase}
-          >
-            {a.message}
-          </div>
-          {a.busy && (
-            <>
-              <progress
-                className="analysis-progress"
-                aria-label="Kemajuan analisis"
-              />
-              <div className="result-skeleton" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-              </div>
-              <Button
-                className="button quiet cancel-button"
-                onClick={() => a.cancel()}
-              >
-                <Square aria-hidden="true" />
-                Batalkan analisis
-              </Button>
-            </>
-          )}
-          {!a.busy && !a.objects.length && (
-            <div className="findings-empty">
-              <Crosshair aria-hidden="true" />
-              <strong>
-                {a.phase === "error"
-                  ? "Analisis belum berhasil"
-                  : result
-                    ? "Belum ada kendaraan terdeteksi"
-                    : "Hasil akan muncul di sini"}
-              </strong>
-              <p>
-                {a.phase === "error"
-                  ? "Periksa pesan di atas, lalu jalankan kembali atau pilih berkas lain."
-                  : result
-                    ? "Coba turunkan batas skor atau gunakan foto yang lebih dekat dan terang."
-                    : "Pilih foto, lalu jalankan pemeriksaan. Pilih kendaraan pada hasil untuk melihat tandanya di foto."}
-              </p>
-              {a.phase === "error" && (
-                <Button
-                  className="button secondary"
-                  onClick={() => void a.run()}
-                >
-                  <RefreshCw aria-hidden="true" />
-                  Coba lagi
-                </Button>
-              )}
-            </div>
-          )}
-          {a.objects.length > 0 && (
-            <Highlight
-              mode="parent"
-              as="ol"
-              controlledItems
-              value={classification ? null : String(a.selected)}
-              hover
-              click
-              className="finding-highlight"
-              containerClassName="findings-list"
-              aria-label="Hasil analisis per kendaraan"
-            >
-              {a.objects.map((object, index) => (
-                <HighlightItem
-                  key={`${index}-${object.label}`}
-                  value={String(index)}
-                  asChild
-                >
-                  <li>
-                    {classification ? (
-                      <div className="finding-row classification-row">
-                        <span className="finding-name">
-                          {VEHICLE_LABELS[object.label]}
-                          {index === 0 && <small>Prediksi utama</small>}
-                        </span>
-                        <span className="finding-score">
-                          {percentage(object.score)}
-                        </span>
-                      </div>
-                    ) : (
-                      <Button
-                        className="finding-row"
-                        aria-pressed={index === a.selected}
-                        onClick={() => a.setSelected(index)}
-                      >
-                        <span className="finding-number">
-                          {String(index + 1).padStart(2, "0")}
-                        </span>
-                        <span className="finding-name">
-                          {VEHICLE_LABELS[object.label]}
-                          <small>Pilih untuk menyorot di foto</small>
-                        </span>
-                        <span className="finding-score">
-                          {object.score == null
-                            ? "—"
-                            : percentage(object.score)}
-                          <span className="score-track" aria-hidden="true">
-                            <span
-                              style={{
-                                width: `${Math.max(0, Math.min(1, object.score ?? 0)) * 100}%`,
-                              }}
-                            />
-                          </span>
-                        </span>
-                      </Button>
-                    )}
-                  </li>
-                </HighlightItem>
-              ))}
-            </Highlight>
-          )}
-          {a.objects.length > 0 && (
-            <p className="field-help result-score-help">
-              {classification
-                ? "Skor model membandingkan tiga kelas. Gunakan foto dengan satu bus, mobil, atau motor yang terlihat jelas."
-                : "Skor membantu mengurutkan temuan. Periksa hasil pada foto."}
-            </p>
-          )}
-          {photoContributionsEnabled && a.source?.file && prediction &&
-            isClassificationClass(prediction.label) && prediction.score !== null && (
-              <PhotoContribution
-                key={a.source.url}
-                file={a.source.file}
-                prediction={prediction.label}
-                score={prediction.score}
-              />
-            )}
-          {result && (
-            <Button
-              className="button quiet export-button"
-              onClick={a.exportResults}
-            >
-              <Download aria-hidden="true" />
-              Unduh hasil JSON
-            </Button>
-          )}
-          <details className="model-details">
-            <summary>Detail model</summary>
-            <p className="model-caption">
-              {classification ? "CNN kustom · bobot demo lama" : "SSDLite · COCO"}
-            </p>
-          </details>
-          <div className="inspector-note">
-            <ShieldCheck aria-hidden="true" />
-            <p>Model dimuat saat pertama kali digunakan. Analisis berlangsung di perangkatmu.</p>
           </div>
         </section>
+
+        <div className="analysis-inspector">
+          <section aria-labelledby="method-title">
+            <h2 id="method-title">Metode analisis</h2>
+            <Tabs
+              value={a.engine}
+              onValueChange={(value) => a.changeEngine(value as Engine)}
+              className="method-tabs"
+            >
+              <TabsHighlight mode="parent" className="method-highlight">
+                <TabsList className="method-list" aria-labelledby="method-title">
+                  {methods.map(({ value, name }) => (
+                    <TabsHighlightItem key={value} value={value} asChild>
+                      <TabsTrigger className="method-trigger" value={value} disabled={controlsBusy}>
+                        {name}
+                      </TabsTrigger>
+                    </TabsHighlightItem>
+                  ))}
+                </TabsList>
+              </TabsHighlight>
+              <TabsContents className="method-contents">
+                {methods.map(({ value, detail }) => (
+                  <TabsContent key={value} value={value} className="method-content">
+                    <p>{detail}</p>
+                  </TabsContent>
+                ))}
+              </TabsContents>
+            </Tabs>
+            <Button
+              className="button primary run-button"
+              onClick={() => void a.run()}
+              disabled={controlsBusy || !a.source}
+            >
+              <ScanLine aria-hidden="true" />
+              {a.busy ? "Menganalisis…" : classification ? "Kenali kendaraan" : "Cari kendaraan"}
+            </Button>
+            <p className="analysis-privacy field-help">
+              {classification && photoContributionsEnabled
+                ? "Analisis di perangkatmu. Foto dikirim jika kamu memilih menyumbangkannya."
+                : "Analisis berjalan di perangkatmu."}
+            </p>
+            <details className="model-details">
+              <summary>{classification ? "Detail model" : "Detail dan pengaturan"}</summary>
+              <p className="model-caption">
+                {classification ? "CNN kustom · bobot demo lama" : "SSDLite · bobot COCO"}
+              </p>
+              {!classification && (
+                <div className="detection-options">
+                  <label htmlFor="detection-threshold">Batas skor minimum</label>
+                  <select
+                    id="detection-threshold"
+                    value={a.detectionThreshold}
+                    disabled={controlsBusy}
+                    aria-describedby="detection-threshold-help"
+                    onChange={(event) => a.changeDetectionThreshold(Number(event.target.value))}
+                  >
+                    {thresholds.map((score) => (
+                      <option key={score} value={score / 100}>
+                        {score}%{score === 50 ? " (bawaan)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="field-help" id="detection-threshold-help">
+                    Batas yang lebih rendah menampilkan lebih banyak kandidat.
+                  </p>
+                </div>
+              )}
+            </details>
+            <p
+              className={a.phase === "idle" ? "analysis-status sr-only" : "analysis-status"}
+              role="status"
+              data-state={a.phase}
+            >
+              {a.message}
+            </p>
+            {a.busy && (
+              <div className="analysis-progress-row">
+                <progress aria-label="Kemajuan analisis" />
+                <Button className="text-button" onClick={() => a.cancel()}>
+                  Batalkan
+                </Button>
+              </div>
+            )}
+          </section>
+
+          {result && (
+            <section className="findings-panel" aria-labelledby="findings-title">
+              <h2 id="findings-title">Hasil analisis</h2>
+              {classification && (
+                <ul className="findings-list classification-list" aria-label="Skor setiap kelas">
+                  {a.objects.map((object, index) => (
+                    <li className="finding-row" key={object.label} data-prediction={index === 0}>
+                      <span>{VEHICLE_LABELS[object.label]}</span>
+                      <span className="finding-score">{percentage(object.score)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!classification && (a.objects.length ? (
+                <Highlight
+                  mode="parent"
+                  as="ol"
+                  controlledItems
+                  value={String(a.selected)}
+                  hover
+                  click
+                  className="finding-highlight"
+                  containerClassName="findings-list"
+                  aria-label="Kendaraan yang terdeteksi"
+                >
+                  {a.objects.map((object, index) => (
+                    <HighlightItem key={index + "-" + object.label} value={String(index)} asChild>
+                      <li>
+                        <Button
+                          className="finding-row"
+                          aria-pressed={index === a.selected}
+                          onClick={() => a.setSelected(index)}
+                        >
+                          <span className="finding-index">{index + 1}</span>
+                          <span>{VEHICLE_LABELS[object.label]}</span>
+                          <span className="finding-score">{percentage(object.score)}</span>
+                        </Button>
+                      </li>
+                    </HighlightItem>
+                  ))}
+                </Highlight>
+              ) : (
+                <p className="field-help">Turunkan batas skor di pengaturan atau pilih foto yang lebih jelas.</p>
+              ))}
+              {photoContributionsEnabled && a.source?.file && prediction &&
+                isClassificationClass(prediction.label) && prediction.score !== null && (
+                  <PhotoContribution
+                    key={a.source.url}
+                    file={a.source.file}
+                    prediction={prediction.label}
+                    score={prediction.score}
+                  />
+                )}
+              <Button className="text-button export-button" onClick={a.exportResults}>
+                <Download aria-hidden="true" />
+                Unduh hasil JSON
+              </Button>
+            </section>
+          )}
+        </div>
       </div>
       <IdentityPanel vehicle={classification ? undefined : a.selectedVehicle} />
-      <div className="workflow-reminder">
-        <CheckCircle2 aria-hidden="true" />
-        <p>
-          <strong>Periksa kembali hasilnya pada foto.</strong> Model dapat salah
-          mengenali jenis kendaraan. Pencocokan memakai data contoh buatan untuk penelitian.
-        </p>
-      </div>
     </>
   );
 }

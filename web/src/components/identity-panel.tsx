@@ -104,8 +104,8 @@ export function IdentityPanel({ vehicle }: Props) {
     >
       <details className="verification-disclosure">
         <summary>
-          Cocokkan nomor pelat secara manual dengan data contoh{" "}
-          <span className="tag synthetic">Data buatan</span>
+          Cocokkan nomor pelat{" "}
+          <span className="tag">Data contoh</span>
           <ChevronDown aria-hidden="true" />
         </summary>
         <section

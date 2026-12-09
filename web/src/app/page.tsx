@@ -10,8 +10,8 @@ export default function PhotoPage() {
   return (
     <>
       <PageHeading
-        title="Periksa foto kendaraan"
-        description="Unggah foto untuk mencari kendaraan atau mengenali jenis satu kendaraan."
+        title="Analisis foto kendaraan"
+        description="Temukan beberapa kendaraan dalam satu foto atau kenali jenis satu kendaraan."
       />
       <AnalysisWorkspace photoContributionsEnabled={photoContributionsConfigured()} />
     </>

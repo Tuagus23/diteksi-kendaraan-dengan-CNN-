@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { Providers } from "@/components/providers";
-import { AppSidebar, WorkspaceTopbar } from "@/components/app-shell";
+import { WorkspaceHeader } from "@/components/app-shell";
 import { PageTransition } from "@/components/animate-ui/components/page-transition";
 import { SITE_URL, REPOSITORY_URL, siteDescription } from "@/lib/site";
 import "./globals.css";
@@ -89,22 +89,19 @@ export default function RootLayout({
           <a className="skip-link" href="#analisis">
             Lewati ke konten utama
           </a>
-          <AppSidebar />
-          <div className="app-main">
-            <WorkspaceTopbar />
-            <PageTransition effect="fade" className="route-content">
-              <main id="analisis" className="workspace-main">
-                {children}
-              </main>
-            </PageTransition>
-            <footer className="workspace-footer">
-              <span>Lajur · Riset kendaraan</span>
-              <span>
-                Pencocokan memakai data buatan, bukan data pemerintah.
-              </span>
+          <WorkspaceHeader />
+          <PageTransition effect="fade" className="route-content">
+            <main id="analisis" className="workspace-main">
+              {children}
+            </main>
+          </PageTransition>
+          <footer className="workspace-footer">
+            <span>Lajur · Riset kendaraan</span>
+            <div>
+              <a href={REPOSITORY_URL}>GitHub</a>
               <a href="/index.md">Versi Markdown</a>
-            </footer>
-          </div>
+            </div>
+          </footer>
         </Providers>
       </body>
     </html>
