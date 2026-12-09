@@ -198,6 +198,21 @@ export function AnalysisWorkspace({
               <ScanLine aria-hidden="true" />
               {a.busy ? "Menganalisis…" : classification ? "Kenali kendaraan" : "Cari kendaraan"}
             </Button>
+            <p
+              className={a.phase === "idle" ? "analysis-status sr-only" : "analysis-status"}
+              role="status"
+              data-state={a.phase}
+            >
+              {a.message}
+            </p>
+            {a.busy && (
+              <div className="analysis-progress-row">
+                <progress aria-label="Kemajuan analisis" />
+                <Button className="text-button" onClick={() => a.cancel()}>
+                  Batalkan
+                </Button>
+              </div>
+            )}
             <p className="analysis-privacy field-help">
               {classification && photoContributionsEnabled
                 ? "Analisis di perangkatmu. Foto dikirim jika kamu memilih menyumbangkannya."
@@ -230,28 +245,13 @@ export function AnalysisWorkspace({
                 </div>
               )}
             </details>
-            <p
-              className={a.phase === "idle" ? "analysis-status sr-only" : "analysis-status"}
-              role="status"
-              data-state={a.phase}
-            >
-              {a.message}
-            </p>
-            {a.busy && (
-              <div className="analysis-progress-row">
-                <progress aria-label="Kemajuan analisis" />
-                <Button className="text-button" onClick={() => a.cancel()}>
-                  Batalkan
-                </Button>
-              </div>
-            )}
           </section>
 
           {result && (
             <section className="findings-panel" aria-labelledby="findings-title">
               <h2 id="findings-title">Hasil analisis</h2>
               {classification && (
-                <ul className="findings-list classification-list" aria-label="Skor setiap kelas">
+                <ul className="findings-list" aria-label="Skor setiap kelas">
                   {a.objects.map((object, index) => (
                     <li className="finding-row" key={object.label} data-prediction={index === 0}>
                       <span>{VEHICLE_LABELS[object.label]}</span>
@@ -300,7 +300,7 @@ export function AnalysisWorkspace({
                     score={prediction.score}
                   />
                 )}
-              <Button className="text-button export-button" onClick={a.exportResults}>
+              <Button className="text-button" onClick={a.exportResults}>
                 <Download aria-hidden="true" />
                 Unduh hasil JSON
               </Button>
