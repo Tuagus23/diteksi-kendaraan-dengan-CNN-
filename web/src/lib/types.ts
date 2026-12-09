@@ -1,4 +1,20 @@
 export type VehicleType = "bus" | "car" | "motorbike" | "truck" | "unknown";
+export const CLASSIFICATION_CLASSES = ["bus", "car", "motorbike"] as const;
+export type ClassificationClass = (typeof CLASSIFICATION_CLASSES)[number];
+export const CLASSIFICATION_MODEL = {
+  filename: "classifier-cnn.onnx",
+  version: "classifier-cnn-7dd964680f60",
+} as const;
+export const PHOTO_CONTRIBUTION_CONSENT = "vehicle-training-v1";
+export const PHOTO_CONTRIBUTION_MAX_BYTES = 2_000_000;
+export const PHOTO_CONTRIBUTION_MAX_EDGE = 1600;
+
+export function isClassificationClass(
+  value: unknown,
+): value is ClassificationClass {
+  return CLASSIFICATION_CLASSES.some((label) => label === value);
+}
+
 export type Engine = "detection" | "research" | "classification";
 export type BrowserMode = Exclude<Engine, "research">;
 export type Box = [number, number, number, number];

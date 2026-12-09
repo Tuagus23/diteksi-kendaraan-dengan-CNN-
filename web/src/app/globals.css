@@ -1390,6 +1390,40 @@ select {
   margin: 3px 0 0;
   accent-color: var(--accent);
 }
+.contribution-form {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 4px 0 14px;
+}
+.contribution-form > label:not(.confirmation) {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.contribution-form .confirmation {
+  padding: 0;
+}
+.contribution-form p,
+.contribution-receipt {
+  margin: 0;
+}
+.contribution-receipt {
+  color: var(--green);
+  font-size: 0.875rem;
+  padding: 4px 0 14px;
+}
+.contribution-receipt span {
+  display: block;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.contribution-error {
+  color: var(--red);
+  font-size: 0.875rem;
+}
 .verification-status {
   padding: 14px 0 0;
   border-top: 1px solid var(--line);

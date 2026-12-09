@@ -4,8 +4,8 @@ import type {
   BrowserResult,
   InferenceRequest,
   InferenceResponse,
-  VehicleType,
 } from "./types";
+import { CLASSIFICATION_CLASSES, CLASSIFICATION_MODEL } from "./types";
 import { detect } from "./detection";
 
 type WorkerScope = {
@@ -17,10 +17,9 @@ type WorkerScope = {
   ) => void;
 };
 const scope = self as unknown as WorkerScope;
-const labels: VehicleType[] = ["bus", "car", "motorbike"];
 const model = {
   detection: { size: 320, filename: "detector.onnx" },
-  classification: { size: 224, filename: "classifier-cnn.onnx" },
+  classification: { size: 224, filename: CLASSIFICATION_MODEL.filename },
 };
 env.wasm.numThreads = 1;
 env.wasm.initTimeout = 30000;
@@ -64,7 +63,7 @@ async function run({
             scoreThreshold,
           );
         else
-          result.scores = labels
+          result.scores = CLASSIFICATION_CLASSES
             .map((label, index) => ({
               label,
               score: Number(tensors.scores.data[index]),

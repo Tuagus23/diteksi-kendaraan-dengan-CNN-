@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import nextEnv from "@next/env";
+import { readFile } from "node:fs/promises";
 nextEnv.loadEnvConfig(process.cwd());
 const url =
   process.env.DATABASE_URL_UNPOOLED?.trim() ||
@@ -77,9 +78,21 @@ try {
   ]);
   const rows =
     await sql`SELECT count(*)::integer AS records FROM lajur.vehicle_records WHERE data_source = 'synthetic'`;
+  const contributionMigration = await readFile(
+    new URL("./photo-contributions.sql", import.meta.url),
+    "utf8",
+  );
+  await sql.transaction(
+    contributionMigration
+      .split(";")
+      .map((query) => query.trim())
+      .filter(Boolean)
+      .map((query) => sql.query(query)),
+  );
   console.log(
     `Neon migration complete: lajur.vehicle_records ready; ${rows[0].records} synthetic records. Existing records were not overwritten.`,
   );
+  console.log("Neon migration complete: lajur.photo_contributions ready.");
 } catch (error) {
   const code =
     typeof error?.code === "string" && /^[A-Z0-9_]{1,40}$/.test(error.code)

@@ -1,13 +1,13 @@
 # Koneksi Neon untuk Lajur
 
-Lajur memakai Neon Postgres untuk pencocokan rekaman sintetis. Hubungkan database Neon ke proyek Vercel dan pasok `DATABASE_URL` pada lingkungan deployment yang dipakai. Kode membaca URL koneksi dari server Next.js melalui driver HTTP `@neondatabase/serverless`.
+Lajur memakai Neon Postgres untuk pencocokan rekaman sintetis dan kontribusi foto pelatihan. Hubungkan Neon ke proyek Vercel agar server Next.js menerima `DATABASE_URL`. Kode memakai driver HTTP `@neondatabase/serverless`.
 
 ## Cakupan
 
 - `POST /api/verify` membaca `lajur.vehicle_records` langsung dari Neon. Pencocokan tidak lagi bergantung pada backend Python.
 - `GET /api/database/health` memeriksa tabel yang benar-benar dipakai aplikasi, lalu mengembalikan status, provider, sumber sintetis, dan jumlah rekaman. Tidak mengembalikan kredensial atau daftar kendaraan.
 - UI menampilkan status Neon terpisah dari koneksi server OCR/video. Tabel modul di halaman eksperimen memakai status database aktual.
-- Tidak ada penyimpanan otomatis foto, potongan pelat, atau riwayat pencarian dari perubahan ini. Database berisi rekaman sintetis untuk alur pencocokan yang sudah ada.
+- `POST /api/photo-contributions` menerima kontribusi dari mode **Foto satu kendaraan** setelah pengguna memilih kelas kendaraan dan mencentang persetujuan. Aplikasi menyimpan salinan JPG dengan sisi terpanjang hingga 1.600 piksel di Vercel Blob privat.
 
 ## Skema dan migrasi
 
@@ -22,6 +22,14 @@ Untuk lingkungan lokal atau branch baru:
 1. Salin `web/.env.example` ke `web/.env.local` dan isi URL Neon yang sesuai. Jangan commit file tersebut.
 2. Gunakan `DATABASE_URL` pooled untuk aplikasi, serta `DATABASE_URL_UNPOOLED` untuk migrasi bila tersedia.
 3. Dari `web`, jalankan `npm run db:migrate`, kemudian `npm run dev`.
+
+## Foto kontribusi
+
+Sambungkan satu Blob store privat ke proyek Vercel untuk menyediakan `BLOB_READ_WRITE_TOKEN` atau konfigurasi `BLOB_STORE_ID` dengan OIDC. Migrasi `web/scripts/photo-contributions.sql` membuat tabel `lajur.photo_contributions`.
+
+Tabel mencatat versi model, prediksi dan skor, koreksi kelas, persetujuan, waktu unggah, serta lokasi file privat. Jika satu pengiriman terputus, pengiriman ulang dengan ID yang sama melanjutkan pencatatan tanpa menggandakan foto. Pengiriman baru berstatus `pending`.
+
+Saat menyiapkan data latih, tinjau JPG di dashboard Blob dan pastikan labelnya benar. Cari barisnya di Neon berdasarkan ID kontribusi. Gunakan `sha256` untuk menyaring JPG yang identik. Pilih baris dengan `uploaded_at IS NOT NULL AND review_status = 'approved'` untuk ekspor data pelatihan. Jika ada permintaan penghapusan, pakai ID kontribusi untuk menemukan baris Neon dan file Blob yang terkait.
 
 ## Validasi
 

@@ -41,8 +41,10 @@ import { useAnalysis } from "@/hooks/use-analysis";
 import { useResearch } from "./providers";
 import { IdentityPanel } from "./identity-panel";
 import { PlateRegion } from "./plate-region";
+import { PhotoContribution } from "./photo-contribution";
 import {
   VEHICLE_LABELS,
+  isClassificationClass,
   percentage,
   type Engine,
   type Vehicle,
@@ -95,13 +97,18 @@ function ProcessingIndicator() {
     </span>
   );
 }
-export function AnalysisWorkspace() {
+export function AnalysisWorkspace({
+  photoContributionsEnabled,
+}: {
+  photoContributionsEnabled: boolean;
+}) {
   const a = useAnalysis();
   const { state, refresh } = useResearch();
   const input = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const classification = a.engine === "classification";
   const result = a.photoResult;
+  const prediction = classification ? result?.objects[0] : undefined;
   const width = a.photoResult?.width ?? a.source?.width ?? 1200;
   const height = a.photoResult?.height ?? a.source?.height ?? 900;
   const hasServerMethod = a.engine === "research" && a.ocrMode === "server";
@@ -641,6 +648,15 @@ export function AnalysisWorkspace() {
                 : "Skor membantu mengurutkan temuan. Periksa hasil pada foto."}
             </p>
           )}
+          {photoContributionsEnabled && a.source?.file && prediction &&
+            isClassificationClass(prediction.label) && prediction.score !== null && (
+              <PhotoContribution
+                key={a.source.url}
+                file={a.source.file}
+                prediction={prediction.label}
+                score={prediction.score}
+              />
+            )}
           {result && (
             <Button
               className="button quiet export-button"
