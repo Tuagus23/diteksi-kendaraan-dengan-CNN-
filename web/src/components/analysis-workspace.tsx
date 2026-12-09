@@ -258,7 +258,9 @@ export function AnalysisWorkspace({
           <p>
             {hasServerMethod
               ? "Berkas dikirim ke server saat dijalankan."
-              : "Diproses di perangkatmu. Foto tidak diunggah ke server."}
+              : classification && photoContributionsEnabled
+                ? "Analisis berjalan di perangkatmu. Foto dikirim hanya jika kamu memilih untuk menyumbangkannya."
+                : "Diproses di perangkatmu. Foto tidak diunggah ke server."}
           </p>
           <Button
             className="button primary run-button"
