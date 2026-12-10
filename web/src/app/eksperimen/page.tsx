@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeading } from "@/components/page-heading";
 import { ResearchWorkspace } from "@/components/research-workspace";
+import { RetrainingPanel } from "@/components/retraining-panel";
 export const metadata: Metadata = {
   title: "Model dan Eksperimen",
   description:
@@ -14,6 +15,7 @@ export default function ResearchPage() {
         title="Model & eksperimen"
         description="Ketahui model yang siap digunakan, siapkan pelatihan, dan evaluasi setiap tahap dengan protokol yang sama."
       />
+      <RetrainingPanel />
       <ResearchWorkspace />
     </>
   );

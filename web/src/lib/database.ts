@@ -10,7 +10,7 @@ const databaseUrl = () =>
 export function databaseConfigured() {
   return Boolean(databaseUrl());
 }
-function database(url = databaseUrl()) {
+export function database(url = databaseUrl()) {
   if (!url) throw new Error("DATABASE_NOT_CONFIGURED");
   // Initialize on demand: builds do not query the database or expose this URL.
   return neon(url, {

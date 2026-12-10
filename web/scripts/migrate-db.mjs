@@ -78,17 +78,12 @@ try {
   ]);
   const rows =
     await sql`SELECT count(*)::integer AS records FROM lajur.vehicle_records WHERE data_source = 'synthetic'`;
-  const contributionMigration = await readFile(
-    new URL("./photo-contributions.sql", import.meta.url),
-    "utf8",
-  );
-  await sql.transaction(
-    contributionMigration
-      .split(";")
-      .map((query) => query.trim())
-      .filter(Boolean)
-      .map((query) => sql.query(query)),
-  );
+  for (const file of ["photo-contributions.sql", "retraining-jobs.sql"]) {
+    const migration = await readFile(new URL(file, import.meta.url), "utf8");
+    await sql.transaction(
+      migration.split(";").map((query) => query.trim()).filter(Boolean).map((query) => sql.query(query)),
+    );
+  }
   console.log(
     `Neon migration complete: lajur.vehicle_records ready; ${rows[0].records} synthetic records. Existing records were not overwritten.`,
   );
